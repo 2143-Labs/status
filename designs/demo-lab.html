@@ -29,7 +29,9 @@
 .bld{position:absolute;border:2px solid var(--fg);background:var(--panel)}
 .bld .front{position:absolute;left:0;right:0;bottom:-2px;height:0;box-shadow:0 10px 0 0 color-mix(in srgb,var(--fg) 45%,var(--bg))}
 .bld .frontr{position:absolute;top:0;bottom:0;right:-2px;width:0;box-shadow:10px 0 0 0 color-mix(in srgb,var(--fg) 30%,var(--bg))}
-.bld.planned,.room.planned{border-style:dashed;background:transparent;border-color:var(--line);color:var(--muted);opacity:.55}
+.bld.planned,.room.planned{border-style:dashed;background:color-mix(in srgb,var(--ink) 12%,var(--bg));border-color:color-mix(in srgb,var(--ink) 45%,var(--line));color:var(--muted);opacity:.95}
+/* An open building is in front of the origins, so its empty slots stay visible. */
+.bld.planned,.room.planned{z-index:2}.rack.open{z-index:3}.tile.st.planned{z-index:2}
 .bld.planned .front,.bld.planned .frontr{display:none}
 .room{position:absolute;border:1px solid var(--line);background:var(--bg);
   background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:24px 24px}
@@ -67,7 +69,7 @@
 .lb b{font-weight:600}
 .lb.bl{font-size:1.15rem;font-weight:800;letter-spacing:.01em;padding:.15rem .55rem;border-width:2px;border-color:var(--fg);background:var(--bg);box-shadow:3px 3px 0 color-mix(in srgb,var(--fg) 30%,var(--bg));z-index:2;transform:scale(var(--inv,1)) translate(-50%,-100%)}
 .lb.planned{color:var(--muted);font-weight:400;border-color:var(--line)}
-.lb.bl.planned{font-size:.85rem;font-weight:500;border-width:1px;box-shadow:none;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.lb.bl.planned{font-size:.85rem;font-weight:500;border-width:1px;box-shadow:none;background:color-mix(in srgb,var(--ink) 10%,var(--bg))}
 .lb.rm{font-size:.72rem;color:var(--muted)}
 .lb.rm b{color:var(--fg)}
 .lb.s-down{border-color:var(--bad)}.lb.s-degraded{border-color:var(--warn)}
@@ -561,7 +563,7 @@ function build(e) {
     lbs.get("b:" + bk).title = bb.name + (bb.planned ? " · open capacity" : "");
     for (const s of est.sites) {
       const sid = s.id; if (bkOf(s) !== bk) continue;
-      label("room:" + sid, "rm", s.planned ? "<b>open capacity</b>" : "", () => zoomTo(bk), "rm", bk);
+      label("room:" + sid, "rm", "", () => zoomTo(bk), "rm", bk);
       for (const st of e.stations.filter((x) => x.site === sid && x.tier === "ingress")) label("st:" + st.id, "sign", "", () => select("st", st.id), "d", bk);
       for (const n of e.nodes.filter((x) => x.site === sid)) label("n:" + n.id, "", "", () => select("n", n.id), "d", bk);
       for (const h of EXTRA_HOSTS.filter((x) => x.site === sid)) label("n:" + h.id, "", `<b>${esc(h.name)}</b>`, () => select("h", h.id), "d", bk);
@@ -751,8 +753,10 @@ function update(e) {
     const cs = e.components.filter((c) => serviceSite(e, c) === st.id);
     const bad = [...ns, ...cs].filter((x) => x.state !== "up").length;
     l.className = "lb rm" + (bad ? " s-degraded" : "");
+    l.hidden = st.planned;
+    if (st.planned) { l.innerHTML = ""; continue; }
     const sum = roomSummary(e, st);
-    l.innerHTML = `<b>${esc(st.name)}</b>${st.planned ? " · <b>open capacity</b>" : `${sum ? " · " + sum : ""}${bad ? ` · <span class="st st-degraded">${bad} need attention</span>` : ""}`}`;
+    l.innerHTML = `<b>${esc(st.name)}</b>${sum ? " · " + sum : ""}${bad ? ` · <span class="st st-degraded">${bad} need attention</span>` : ""}`;
   }
   for (const x of DERP) {
     const l = lbs.get("dp:" + x.id), t = els.get("dp:" + x.id); if (!l) continue;
