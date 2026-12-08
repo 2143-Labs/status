@@ -42,6 +42,8 @@
 .rack i{display:block;height:4px;border-radius:1px;background:var(--ok)}
 /* A machine outside the feed (vpin): dashed, and its bars are grey because nothing reports its load. */
 .rack.extra{border-style:dashed}.rack.extra i{background:var(--line)}.rack i.w{background:var(--warn)}.rack i.b{background:var(--bad)}
+/* Capacity that is available but not provisioned: an empty slot, not a machine. */
+.rack.open{border-style:dashed;background:transparent;opacity:.6}.rack.open i{background:transparent;border:1px dashed var(--line)}
 .rack.s-unknown{background:repeating-linear-gradient(45deg,var(--bg) 0 4px,var(--panel) 4px 8px)}
 .rack.s-degraded{border-color:var(--warn);border-width:2px}.rack.s-down{border-color:var(--bad);border-width:2px}
 .cable{position:absolute;background:var(--fg);opacity:.7;contain:layout paint}
@@ -111,19 +113,20 @@
 /* Provider identity colours. Chosen in OKLCH: one lightness per mode (ink L .45 light / .80 dark, tint L .95 / .28)
    so Home and DigitalOcean carry equal visual weight and differ only in hue; hues sit away from the status hues
    (ok/warn/bad/accent) so a building never reads as a state. ?scheme=map|slate|mono */
-:root{--home-ink:#605612;--home-tint:#f3efd9;--do-ink:#006173;--do-tint:#d9f4fb;--hostinger-ink:#9a3412;--hostinger-tint:#ffedd5;--contabo-ink:#115e59;--contabo-tint:#ccfbf1}
+:root{--home-ink:#605612;--home-tint:#f3efd9;--do-ink:#006173;--do-tint:#d9f4fb;--hostinger-ink:#9a3412;--hostinger-tint:#ffedd5;--contabo-ink:#115e59;--contabo-tint:#ccfbf1;--hetzner-ink:#6d28d9;--hetzner-tint:#ede9fe;--linode-ink:#166534;--linode-tint:#dcfce7}
 :root[data-scheme=slate]{--home-ink:#833f27;--home-tint:#ffe7dd;--do-ink:#295b77;--do-tint:#e0f2fd}
 :root[data-scheme=mono]{--home-ink:var(--fg);--home-tint:var(--bg);--do-ink:var(--fg);--do-tint:var(--bg)}
 @media (prefers-color-scheme:dark){
-  :root{--home-ink:#cabf7f;--home-tint:#2c2918;--do-ink:#7acce0;--do-tint:#172d32;--hostinger-ink:#fdba74;--hostinger-tint:#7c2d12;--contabo-ink:#5eead4;--contabo-tint:#134e4a}
+  :root{--home-ink:#cabf7f;--home-tint:#2c2918;--do-ink:#7acce0;--do-tint:#172d32;--hostinger-ink:#fdba74;--hostinger-tint:#7c2d12;--contabo-ink:#5eead4;--contabo-tint:#134e4a;--hetzner-ink:#c4b5fd;--hetzner-tint:#2e1065;--linode-ink:#86efac;--linode-tint:#052e16}
   :root[data-scheme=slate]{--home-ink:#f6a88d;--home-tint:#38231c;--do-ink:#92c6e5;--do-tint:#1d2b33}
   :root[data-scheme=mono]{--home-ink:var(--fg);--home-tint:var(--bg);--do-ink:var(--fg);--do-tint:var(--bg)}
 }
-.p-home{--ink:var(--home-ink);--tint:var(--home-tint)}.p-do{--ink:var(--do-ink);--tint:var(--do-tint)}.p-hostinger{--ink:var(--hostinger-ink);--tint:var(--hostinger-tint)}.p-contabo{--ink:var(--contabo-ink);--tint:var(--contabo-tint)}
-.bld.p-home:not(.planned),.bld.p-do:not(.planned),.bld.p-hostinger:not(.planned),.bld.p-contabo:not(.planned){border-color:var(--ink)}
-.bld.p-home .front,.bld.p-do .front,.bld.p-hostinger .front,.bld.p-contabo .front{box-shadow:0 10px 0 0 color-mix(in srgb,var(--ink) 55%,var(--bg))}
-.bld.p-home .frontr,.bld.p-do .frontr,.bld.p-hostinger .frontr,.bld.p-contabo .frontr{box-shadow:10px 0 0 0 color-mix(in srgb,var(--ink) 35%,var(--bg))}
-.lb.bl.p-home:not(.planned),.lb.bl.p-do:not(.planned),.lb.bl.p-hostinger:not(.planned),.lb.bl.p-contabo:not(.planned){color:var(--ink);background:var(--tint);border-color:var(--ink);box-shadow:3px 3px 0 color-mix(in srgb,var(--ink) 35%,var(--bg))}
+.p-home{--ink:var(--home-ink);--tint:var(--home-tint)}.p-do{--ink:var(--do-ink);--tint:var(--do-tint)}.p-hostinger{--ink:var(--hostinger-ink);--tint:var(--hostinger-tint)}.p-contabo{--ink:var(--contabo-ink);--tint:var(--contabo-tint)}.p-hetzner{--ink:var(--hetzner-ink);--tint:var(--hetzner-tint)}.p-linode{--ink:var(--linode-ink);--tint:var(--linode-tint)}
+:root{--ink:var(--fg);--tint:var(--panel)}
+.bld:not(.planned){border-color:var(--ink)}
+.bld .front{box-shadow:0 10px 0 0 color-mix(in srgb,var(--ink) 55%,var(--bg))}
+.bld .frontr{box-shadow:10px 0 0 0 color-mix(in srgb,var(--ink) 35%,var(--bg))}
+.lb.bl:not(.planned){color:var(--ink);background:var(--tint);border-color:var(--ink);box-shadow:3px 3px 0 color-mix(in srgb,var(--ink) 35%,var(--bg))}
 .head select{font:inherit;font-size:.8rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px}
 .insp{position:sticky;top:3.2rem;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:.7rem .8rem;font-size:.85rem;max-height:calc(100vh - 4rem);overflow:auto}
 .insp h2{font-size:1rem;margin:0 0 .3rem}
@@ -168,7 +171,7 @@ scenarioBar($("#scenario-bar"));
   set(q.get("scheme"));
   pick.addEventListener("change", () => { set(pick.value); q.set("scheme", pick.value); history.replaceState(null, "", "?" + q); });
 }
-const provCls = (pid) => (pid === "home" ? " p-home" : pid === "do" ? " p-do" : pid === "hostinger" ? " p-hostinger" : pid === "contabo" ? " p-contabo" : "");
+const provCls = (pid) => ` p-${pid}`;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const sk = (s) => (["up", "degraded", "down"].includes(s) ? s : "unknown");
 const grade = (p) => (p >= 90 ? "b" : p >= 75 ? "w" : "");
@@ -187,7 +190,6 @@ function roomSummary(e, st) {
 }
 
 const U = 24;                          // px per tile in floor-plan space
-const SITE_ORDER = ["isp-lan", "house", "nyc1", "tor1", "bos", "contabo-use", "ash", "do-edge"];
 const ROW_H = 3, PAD = 1, GAP = 3;     // tiles
 let est = null, built = "", sel = null, zoom = null, OX = 0, OY = 0;
 // Free camera from the mouse wheel, on top of the fitted view: extra scale k (1 = fitted) and a pan in view px.
@@ -289,10 +291,19 @@ function serviceSite(e, c) {
   return st?.site || "house";
 }
 
-// Buildings = provider × role. CDN home-proxy (edge) buildings stand in front of the origins,
-// between the street and the house; they are dashed while planned.
-const BUILDING_ROWS = [["hetzner:edge", "do:edge"], ["home:origin", "do:origin", "hostinger:origin", "contabo:origin"]];
+// Buildings = provider × role. Edge buildings stand in front of the origins; a planned
+// building is drawn dashed and keeps empty slots so open capacity is visible.
 const bkOf = (site) => site.provider + ":" + (site.role || "origin");
+// Derive the rows from the estate: a new provider or site appears without editing this page.
+// Live edge buildings sort before planned ones so the deployed edge is found first.
+function rowsOf(e) {
+  const bks = [];
+  for (const s of e.sites) if (!bks.includes(bkOf(s))) bks.push(bkOf(s));
+  const live = (bk) => e.sites.some((s) => bkOf(s) === bk && !s.planned);
+  const edge = bks.filter((bk) => bk.endsWith(":edge")).sort((a, b) => Number(live(b)) - Number(live(a)));
+  const origin = bks.filter((bk) => !bk.endsWith(":edge"));
+  return [edge, origin].filter((row) => row.length);
+}
 const siteBk = (sid) => { const s = est?.sites.find((x) => x.id === sid); return s ? bkOf(s) : null; };
 
 function build(e) {
@@ -304,7 +315,11 @@ function build(e) {
   const nodeIds = new Set(e.nodes.map((n) => n.id)), alias = (s) => nodeIds.has(s.id);
   // The Traefik VIP is not a machine: it gets its own band, out of the kube platform.
   const vip = (sid) => e.stations.filter((s) => s.site === sid && s.kind === "vip");
-  const compute = (sid) => [...e.nodes.filter((n) => n.site === sid).map((n) => ({ n })), ...e.stations.filter((s) => s.site === sid && s.tier === "compute" && s.kind !== "vip" && !alias(s)).map((s) => ({ s })), ...EXTRA_HOSTS.filter((h) => h.site === sid).map((h) => ({ h }))];
+  const compute = (sid) => {
+    const s = e.sites.find((x) => x.id === sid);
+    const base = [...e.nodes.filter((n) => n.site === sid).map((n) => ({ n })), ...e.stations.filter((x) => x.site === sid && x.tier === "compute" && x.kind !== "vip" && !alias(x)).map((x) => ({ s: x })), ...EXTRA_HOSTS.filter((h) => h.site === sid).map((h) => ({ h }))];
+    return s?.planned ? [...base, ...Array.from({ length: 4 }, (_, slot) => ({ slot }))] : base;
+  };
   const RH = ROW_H + 0.66, isKube = (n) => n.role === "server" || n.role === "agent";
   const service = (sid) => e.components.filter((c) => serviceSite(e, c) === sid).map((c) => ({ c }));
   // A room with nothing in its service row lays out on one row: ingress, then its machines beside it.
@@ -316,12 +331,12 @@ function build(e) {
   const roomW = (sid, min) => { const s = e.sites.find((x) => x.id === sid); return Math.max(min, compact(s) ? (ingress(sid).length + compute(sid).length) * 3 : Math.max(ingress(sid).length, compute(sid).length, service(sid).length * 3.9)) + 1; };
   const LEFT = 5, STREET_Y = -4;
   let y0 = 0, maxX = 0;
-  for (const row of BUILDING_ROWS) {
+  for (const row of rowsOf(e)) {
     let bx = LEFT, rowH = 0;
     for (const bk of row) {
       const [pid, role] = bk.split(":");
       const prov = e.providers.find((p) => p.id === pid);
-      const sites = SITE_ORDER.map((id) => e.sites.find((s) => s.id === id)).filter((s) => s && bkOf(s) === bk);
+      const sites = e.sites.filter((s) => bkOf(s) === bk);
       if (!prov || !sites.length) continue;
       // Planned buildings are drawn compact: narrower rooms and no service row.
       const planned = sites.every((s) => s.planned);
@@ -340,8 +355,8 @@ function build(e) {
       const dnGroups = e.layout === "target" ? [2] : [1, 2];
       const dnRoomH = dnHere ? dnGroups.reduce((a, g) => a + dnH(g), 1.2) : 0;
       const bh = sites.reduce((a, s) => a + roomHOf(s) + PAD, PAD) + (dnHere ? dnRoomH + PAD : 0);
-      const short = prov.name + (role === "edge" && e.sites.some((s) => s.provider === pid && s.role !== "edge") ? " edge" : "");
-      bbox.set(bk, { x: bx, y: y0, w: bw, h: bh, name: prov.name + (role === "edge" ? " · CDN home proxy" : ""), short, planned });
+      const short = prov.name;
+      bbox.set(bk, { x: bx, y: y0, w: bw, h: bh, name: prov.name + (role === "edge" ? " · edge" : ""), short, planned });
       const b = div("bld" + provCls(pid) + (planned ? " planned" : ""), fp, { left: px(bx), top: px(y0), width: px(bw), height: px(bh) });
       div("front", b); div("frontr", b);
       let ry = y0 + PAD;
@@ -359,7 +374,12 @@ function build(e) {
         const ing = ingress(s.id), cs = compute(s.id), mY = compact(s) ? yIng : yMach, m0 = compact(s) ? ing.length : 0;
         ing.forEach((st, i) => els.set("st:" + st.id, div("tile st" + (st.planned ? " planned" : ""), fp, put("st:" + st.id, i, yIng))));
         cs.forEach((o, i) => {
-          if (o.n) {
+          if (o.slot != null) {
+            const key = "slot:" + s.id + ":" + o.slot;
+            const r = div("rack open", fp, put(key, m0 + i, mY)); r.innerHTML = "<i></i><i></i><i></i>";
+            r.title = "Open capacity: no machine provisioned";
+            els.set(key, r);
+          } else if (o.n) {
             const r = div("rack", fp, put("n:" + o.n.id, m0 + i, mY)); r.innerHTML = "<i></i><i></i><i></i>"; els.set("n:" + o.n.id, r);
             if (nodeIds.has(o.n.id)) { pos.set("st:" + o.n.id, pos.get("n:" + o.n.id)); els.set("st:" + o.n.id, r); }
           } else if (o.h) {
@@ -534,14 +554,14 @@ function build(e) {
       el.addEventListener("mouseleave", () => showTip(l, el, false));
     }
   };
-  for (const row of BUILDING_ROWS) for (const bk of row) {
+  for (const row of rowsOf(est)) for (const bk of row) {
     const bb = bbox.get(bk); if (!bb) continue;
     pos.set("b:" + bk, { x: bb.x + bb.w / 2, y: bb.y - 0.2 });
-    label("b:" + bk, "bl" + provCls(bk.split(":")[0]) + (bb.planned ? " planned" : ""), esc(bb.planned ? bb.short + " · planned" : bb.name), () => zoomTo(zoom === bk ? null : bk), "b", bk);
-    lbs.get("b:" + bk).title = bb.name + (bb.planned ? " · planned" : "");
-    for (const sid of SITE_ORDER) {
-      const s = e.sites.find((x) => x.id === sid); if (!s || bkOf(s) !== bk) continue;
-      label("room:" + sid, "rm", "", () => zoomTo(bk), "rm", bk);
+    label("b:" + bk, "bl" + provCls(bk.split(":")[0]) + (bb.planned ? " planned" : ""), esc(bb.planned ? bb.short + " · open capacity" : bb.name), () => zoomTo(zoom === bk ? null : bk), "b", bk);
+    lbs.get("b:" + bk).title = bb.name + (bb.planned ? " · open capacity" : "");
+    for (const s of est.sites) {
+      const sid = s.id; if (bkOf(s) !== bk) continue;
+      label("room:" + sid, "rm", s.planned ? "<b>open capacity</b>" : "", () => zoomTo(bk), "rm", bk);
       for (const st of e.stations.filter((x) => x.site === sid && x.tier === "ingress")) label("st:" + st.id, "sign", "", () => select("st", st.id), "d", bk);
       for (const n of e.nodes.filter((x) => x.site === sid)) label("n:" + n.id, "", "", () => select("n", n.id), "d", bk);
       for (const h of EXTRA_HOSTS.filter((x) => x.site === sid)) label("n:" + h.id, "", `<b>${esc(h.name)}</b>`, () => select("h", h.id), "d", bk);
@@ -706,7 +726,7 @@ function update(e) {
     l.className = `lb ${s.tier === "ingress" ? "sign " : ""}${s.kind === "vip" ? "vip " : ""}s-${s.planned ? "unknown" : worst}${!s.planned && worst !== "up" ? " alarm" : ""}`;
     if (s.kind === "vip") { l.innerHTML = `<b>Traefik</b> <span class="net">${VIP_IP}</span>`; continue; }
     // Latency only when a link is not healthy; healthy links just carry their name.
-    l.innerHTML = `<b>${esc(s.id === "wg" ? "WireGuard to DigitalOcean" : s.id === "tailnet" ? "Tailnet" : s.name.split(" · ")[0])}</b>${s.planned ? " · Planned" : worst !== "up" && lat ? " " + fmtMs(lat) : ""}`;
+    l.innerHTML = `<b>${esc(s.id === "wg" ? "WireGuard to DigitalOcean" : s.id === "tailnet" ? "Tailnet" : s.name.split(" · ")[0])}</b>${s.planned ? (s.kind === "edge" ? " · open" : " · Planned") : worst !== "up" && lat ? " " + fmtMs(lat) : ""}`;
   }
   for (const c of e.components) {
     const l = lbs.get("c:" + c.id), t = els.get("c:" + c.id); if (!l) continue;
@@ -732,7 +752,7 @@ function update(e) {
     const bad = [...ns, ...cs].filter((x) => x.state !== "up").length;
     l.className = "lb rm" + (bad ? " s-degraded" : "");
     const sum = roomSummary(e, st);
-    l.innerHTML = `<b>${esc(st.name)}</b>${st.planned ? " · Planned" : `${sum ? " · " + sum : ""}${bad ? ` · <span class="st st-degraded">${bad} need attention</span>` : ""}`}`;
+    l.innerHTML = `<b>${esc(st.name)}</b>${st.planned ? " · <b>open capacity</b>" : `${sum ? " · " + sum : ""}${bad ? ` · <span class="st st-degraded">${bad} need attention</span>` : ""}`}`;
   }
   for (const x of DERP) {
     const l = lbs.get("dp:" + x.id), t = els.get("dp:" + x.id); if (!l) continue;

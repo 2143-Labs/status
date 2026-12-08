@@ -32,7 +32,7 @@ NODE_META = {  # site, role, arch, lan_ip
     "office": ("agent", "amd64", "192.168.5.209"),
     "pite": ("agent", "arm64", "192.168.5.9"),
 }
-CLOUD_NODES = {"doks-1": "doks", "status-1": "do"}  # topology node id -> Mimir cluster label
+CLOUD_NODES = {"doks-1": "doks", "status-1": "do", "s1": "edge"}  # topology node id -> Mimir cluster label
 CLOUD_DEV = 'device!~"lo|veth.*|cni.*|flannel.*|lxc.*|cilium.*|anchor|cpbridge"'
 PLATFORM_SEL = 'cluster="platform",job="node-exporter"'
 PLATFORM_KSM = 'cluster="platform",job="kube-state-metrics"'
@@ -133,7 +133,7 @@ def build(per_node, live=False):
                                  ram_bytes=t[6], disk_bytes=t[7], cpu_pct=0, ram_pct=0, disk_pct=0, net_rx_bps=0,
                                  net_tx_bps=0, load1=0, temp_c=None, state="unknown", age_s=None, public_ip_locked=t[8],
                                  cluster="standalone"))
-    sel = 'cluster=~"do|doks"'
+    sel = 'cluster=~"do|doks|edge"'
     c_cores = per_cloud(f'count by (node)(node_cpu_seconds_total{{mode="idle",{sel}}})')
     c_mem = per_cloud(f'node_memory_MemTotal_bytes{{{sel}}}')
     c_disk = per_cloud(f'node_filesystem_size_bytes{{mountpoint="/",{sel}}}')
@@ -233,11 +233,16 @@ def build(per_node, live=False):
     e = {"v": 2, "source": "live" if live else "snapshot", "scenario": None}
     e.update({k: status[k] for k in keep})
     e["generated"] = now
+    # An edge site is planned only while no live node runs there: s1 keeps Linode live,
+    # while Hetzner's empty s2 slot stays available for growth.
+    live_sites = {n["site"] for n in nodes}
+    sites_out = [dict(id=i, name=n, provider=p, kind=k, role=r, planned=r == "edge" and i not in live_sites)
+                 for i, n, p, k, r in TOPO["sites"]]
     e.update(
         layout="today",
-        providers=[dict(id=i, name=n, planned=all(x[4] == "edge" for x in TOPO["sites"] if x[2] == i))
+        providers=[dict(id=i, name=n, planned=all(s["planned"] for s in sites_out if s["provider"] == i))
                    for i, n in TOPO["providers"]],
-        sites=[dict(id=i, name=n, provider=p, kind=k, role=r, planned=r == "edge") for i, n, p, k, r in TOPO["sites"]],
+        sites=sites_out,
         nodes=nodes, workloads=workloads, components=components,
         hops=[dict(id=i, **{"from": f}, to=t, label=lbl, latency_ms=None, state="unknown", kind=k, planned=False)
               for i, f, t, k, lbl in TOPO["hops"]["today"]],

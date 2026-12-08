@@ -12,10 +12,11 @@
  *   days_start "YYYY-MM-DD", hours_start, latency_start,
  *   groups: [{id, name, note}]                         identical to status.json v1
  *   layout: "today" | "target"                         as built | the ip-hiding north star
- *   providers: [{id, name, planned}]                   one building each: home, do, hetzner
+ *   providers: [{id, name, planned}]                   one building each: home, do, hetzner,
+ *                                                      hostinger, contabo, linode
  *   sites: [{id, name, provider, kind: home|cloud, role: origin|edge, planned}]
  *          one room each: isp-lan (Verizon LAN, outside the MikroTik), house, nyc1, tor1,
- *          and the edge rooms ash (Hetzner) and do-edge (DO) — the planned CDN home proxies
+ *          and the edge rooms newark (Linode, live), ash (Hetzner, open) and do-edge (DO, planned)
  *   nodes: [{id, name, site, role: server|agent|droplet|doks|edge, arch, lan_ip (private|null),
  *            cpu_cores, ram_bytes, disk_bytes, cpu_pct, ram_pct, disk_pct, net_rx_bps, net_tx_bps,
  *            load1, temp_c|null, state, age_s, public_ip_locked,
@@ -234,10 +235,11 @@ export function simulate({ seed = 1, scenario = "normal", elapsed = 0, layout = 
   const homeOffline = sc === "home-offline" && elapsed >= 10;
   const homeAge = homeOffline ? elapsed - 10 : ibetween(live("home-age"), 0, 29);
 
-  // Providers and sites: Hetzner/Ashburn exist only as planned in "today".
-  // Edge sites (the CDN home proxies) are planned until the target layout; a provider is
-  // planned when every one of its sites is.
-  const sites = SITES.map(([id, name, provider, kind, role]) => ({ id, name, provider, kind, role, planned: !target && role === "edge" }));
+  // Providers and sites: an edge site is planned only while no live node runs there. That
+  // keeps Linode (s1) live and Hetzner (the empty s2 slot) available for growth; a provider
+  // is planned when every one of its sites is.
+  const liveSites = new Set((target ? NODES.concat(EDGE_NODES) : NODES).map((n) => n[1]));
+  const sites = SITES.map(([id, name, provider, kind, role]) => ({ id, name, provider, kind, role, planned: !target && role === "edge" && !liveSites.has(id) }));
   const providers = PROVIDERS.map(([id, name]) => ({ id, name, planned: sites.filter((s) => s.provider === id).every((s) => s.planned) }));
 
   const stations = STATIONS[layout].map(([id, name, site, tier, kind, planned]) => ({ id, name, site, tier, kind, planned }));
