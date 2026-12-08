@@ -26,13 +26,13 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:.8rem;colo
   <h1>Status design gallery</h1>
   <p class="meta">Workshop for <code>status.2143.me</code>. Production stays on its own host; this is where designs are reviewed.</p>
   <ul>
-    <li><a href="map.html">Map</a><p>Diagram-first: the live map as the page, then components, drills and incidents.</p></li>
-    <li><a href="doc.html">Document</a><p>Calmer, denser: summary cards, collapsible groups, today/target table.</p></li>
+    <li><a href="map.html">Map</a><p>Diagram-first: the live map as the page, then components, drills and incidents, with the platform cluster below the home cluster.</p></li>
+    <li><a href="doc.html">Document</a><p>Calmer, denser: summary cards for the home and platform clusters, collapsible groups, today/target table.</p></li>
     <li><a href="live-normal.html">Live renderer</a><p>The shipped page on fixture data — summary cards, state pills, latency, and 90-day bars that separate “no history yet” from “nobody reported”. <code>live-normal.html</code>, <code>live-incident.html</code>.</p></li>
     <li><a href="games.html">Games</a><p>One card per 2143-Labs game: live state, replicas per environment, every ROTS service, and the open PRs with their previews. Refreshed every 60 s.</p></li>
     <li><a href="demo-diorama.html">Demo · Diorama</a><p>Isometric estate: buildings are machines, floors are their workloads, the ground is 90 days of history. Drag the timeline to replay.</p></li>
-    <li><a href="demo-lab.html">Demo · Lab</a><p>A top-down lab: one building per provider, a room per region. Ingress along the top wall, racks in the middle, services at the bottom; links run between buildings. Toggle Today / Target to see the edge rollout.</p></li>
-    <li><a href="demo-flow.html">Demo · Flow</a><p>The request path, live: internet → load balancer → cluster → WireGuard → router → services, with per-hop latency.</p></li>
+    <li><a href="demo-lab.html">Demo · Lab</a><p>A top-down lab: one building per provider, a room per region — including Hostinger and Contabo for plat-bos and plat-nyc, and plat-home in the house room. Ingress along the top wall, racks in the middle, services at the bottom; links run between buildings. Toggle Today / Target to see the edge rollout.</p></li>
+    <li><a href="demo-flow.html">Demo · Flow</a><p>The request path, live: internet → load balancer → cluster → WireGuard → router → services, with per-hop latency; the platform edge and wg-plat voter mesh are stations too.</p></li>
     <li><a href="demo-console.html">Demo · Console</a><p>Keyboard first: press / and type what you want — a node, a metric, "slowest hop", "down 7d".</p></li>
   </ul>
   <footer>Every PR gets a preview at <code>status-{N}.john2143.com</code>. This page tracks <code>main</code>. Demos show live data (refreshed every 30 s). Add <code>?source=sim</code> for the simulator, which takes <code>?scenario=</code>, <code>?layout=today|target</code>, <code>?seed=</code>, <code>?speed=</code> and <code>?t=</code>; <code>?plain</code> works in both.</footer>

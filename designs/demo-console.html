@@ -64,7 +64,7 @@ dialog li[aria-selected="true"]{background:var(--accent);color:var(--bg)}
 <noscript><p>This view needs JavaScript. <a href="live-normal.html">Plain status page</a>.</p></noscript>
 <dialog id="pal" aria-label="Command palette"><input id="q" autocomplete="off" spellcheck="false" placeholder="type a command…" role="combobox" aria-controls="list" aria-expanded="true"><ul id="list" role="listbox"></ul></dialog>
 <script type="module">
-import { start, renderPlain, scenarioBar, mountModes, stateWord, fmtBytes, fmtPct, fmtMs, fmtAge, esc } from "./estate-core.js";
+import { start, renderPlain, scenarioBar, mountModes, stateWord, fmtBytes, fmtPct, fmtMs, fmtAge, esc, pctWidth } from "./estate-core.js";
 import { SCENARIOS } from "./estate-sim.js";
 
 const $ = (s) => document.querySelector(s);
@@ -74,7 +74,7 @@ scenarioBar($("#scenario-bar"));
 const sk = (s) => (["up", "degraded", "down"].includes(s) ? s : "unknown");
 const badge = (s) => `<span class="st st-${sk(s)}">${stateWord(s)}</span>`;
 const g = (p) => (p >= 90 ? "b" : p >= 75 ? "w" : "");
-const bar = (p) => `<span class="bar"><i style="width:${Math.min(100, p || 0)}%"></i></span> ${fmtPct(p)}`;
+const bar = (p) => `<span class="bar"><i style="width:${pctWidth(p)}"></i></span> ${fmtPct(p)}`;
 let est = null, last = null, sel = 0, matches = [];
 const firstSeen = new Map();   // alarm key -> generated when first seen
 const squares = new Map();
@@ -99,6 +99,7 @@ function nodeView(n, e) {
   const ws = e.workloads.filter((w) => w.node === n.id);
   return `<h2>${esc(n.name)} ${badge(n.state)}</h2>
   <table><tbody>
+  <tr><th>cluster</th><td>${esc(n.cluster || "—")}</td></tr>
   <tr><th>site · role</th><td>${esc(n.site)} · ${esc(n.role)} · ${n.arch}</td></tr>
   <tr><th>LAN IP</th><td>${n.lan_ip ? esc(n.lan_ip) : "—"}${n.public_ip_locked ? ' <span class="chip locked">Sign in to reveal</span>' : ""}</td></tr>
   <tr><th>spec</th><td>${n.cpu_cores} cores · ${fmtBytes(n.ram_bytes)} RAM · ${fmtBytes(n.disk_bytes)} disk</td></tr>
@@ -215,7 +216,7 @@ function systems(e) {
     b.className = "sq s-" + sk(n.state);
     b.querySelector(".nm span").textContent = n.name;
     const is = b.querySelectorAll("i");
-    [n.cpu_pct, n.ram_pct, n.disk_pct].forEach((p, i) => { is[i].style.width = p + "%"; is[i].className = g(p); });
+    [n.cpu_pct, n.ram_pct, n.disk_pct].forEach((p, i) => { is[i].style.width = pctWidth(p); is[i].className = g(p); });
     b.querySelector(".age").textContent = n.state === "unknown" ? `Not reporting · ${n.age_s == null ? "never" : fmtAge(n.age_s)}` : n.age_s == null ? "not measured" : fmtAge(n.age_s);
     b.setAttribute("aria-label", `${n.name}: ${stateWord(n.state)}, cpu ${fmtPct(n.cpu_pct)}, ram ${fmtPct(n.ram_pct)}, disk ${fmtPct(n.disk_pct)}`);
   }

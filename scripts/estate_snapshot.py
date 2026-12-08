@@ -34,6 +34,10 @@ NODE_META = {  # site, role, arch, lan_ip
 }
 CLOUD_NODES = {"doks-1": "doks", "status-1": "do"}  # topology node id -> Mimir cluster label
 CLOUD_DEV = 'device!~"lo|veth.*|cni.*|flannel.*|lxc.*|cilium.*|anchor|cpbridge"'
+PLATFORM_SEL = 'cluster="platform",job="node-exporter"'
+PLATFORM_KSM = 'cluster="platform",job="kube-state-metrics"'
+PLATFORM_DEV = 'device!~"lo|veth.*|cni.*|flannel.*|lxc.*|cilium.*|anchor|cpbridge"'
+
 TOPO_PATH = os.environ.get("ESTATE_TOPOLOGY") or Path(__file__).resolve().parent.parent / "designs" / "estate-topology.json"
 TOPO = json.loads(Path(TOPO_PATH).read_text(encoding="utf-8"))
 COMPONENT_ROUTE = {"john2143-com": "home-direct", "files-john2143-com": "home-direct", "2143-me": "do-only",
@@ -74,6 +78,10 @@ def per_cloud(expr):
         if n in CLOUD_NODES:
             out[n] = (float(s["value"][1]), s["metric"])
     return out
+
+
+def per_platform(expr):
+    return {s["metric"].get("node", ""): float(s["value"][1]) for s in q(expr)}
 
 
 def is_public(a, b, c, d):
@@ -118,12 +126,13 @@ def build(per_node, live=False):
             net_rx_bps=round(rx.get(h, 0)), net_tx_bps=round(tx.get(h, 0)),
             load1=round(load.get(h, 0), 2), temp_c=None,
             state=("degraded" if max(pct) >= 90 else "up") if seen else "unknown",
-            age_s=0 if seen else None, public_ip_locked=False))
+            age_s=0 if seen else None, public_ip_locked=False, cluster="home"))
     for t in TOPO["nodes"]:
         if t[0] == "home-pi":  # standalone on the Verizon LAN; not scraped, so unmeasured
             nodes.insert(0, dict(id=t[0], name=t[0], site=t[1], role=t[2], arch=t[3], lan_ip=t[4], cpu_cores=t[5],
                                  ram_bytes=t[6], disk_bytes=t[7], cpu_pct=0, ram_pct=0, disk_pct=0, net_rx_bps=0,
-                                 net_tx_bps=0, load1=0, temp_c=None, state="unknown", age_s=None, public_ip_locked=t[8]))
+                                 net_tx_bps=0, load1=0, temp_c=None, state="unknown", age_s=None, public_ip_locked=t[8],
+                                 cluster="standalone"))
     sel = 'cluster=~"do|doks"'
     c_cores = per_cloud(f'count by (node)(node_cpu_seconds_total{{mode="idle",{sel}}})')
     c_mem = per_cloud(f'node_memory_MemTotal_bytes{{{sel}}}')
@@ -148,7 +157,38 @@ def build(per_node, live=False):
             disk_bytes=int(val(c_disk, t[7])), cpu_pct=pct[0], ram_pct=pct[1], disk_pct=pct[2],
             net_rx_bps=round(val(c_rx)), net_tx_bps=round(val(c_tx)), load1=round(val(c_load), 2), temp_c=None,
             state=("degraded" if max(pct) >= 90 else "up") if seen else "unknown",
-            age_s=0 if seen else None, public_ip_locked=t[8]))
+            age_s=0 if seen else None, public_ip_locked=t[8], cluster=t[9]))
+
+    p_cores = p_mem = p_disk = p_cpu = p_ram = p_dsk = p_load = p_rx = p_tx = p_ready = {}
+    try:
+        p_cores = per_platform(f'count by (node)(node_cpu_seconds_total{{mode="idle",{PLATFORM_SEL}}})')
+        p_mem = per_platform(f'node_memory_MemTotal_bytes{{{PLATFORM_SEL}}}')
+        p_disk = per_platform(f'node_filesystem_size_bytes{{mountpoint="/",{PLATFORM_SEL}}}')
+        p_cpu = per_platform(f'100 - (avg by (node)(rate(node_cpu_seconds_total{{mode="idle",{PLATFORM_SEL}}}[5m])) * 100)')
+        p_ram = per_platform(f'(1 - node_memory_MemAvailable_bytes{{{PLATFORM_SEL}}}/node_memory_MemTotal_bytes{{{PLATFORM_SEL}}}) * 100')
+        p_dsk = per_platform(f'(1 - node_filesystem_avail_bytes{{mountpoint="/",{PLATFORM_SEL}}}/node_filesystem_size_bytes{{mountpoint="/",{PLATFORM_SEL}}}) * 100')
+        p_load = per_platform(f'node_load1{{{PLATFORM_SEL}}}')
+        p_rx = per_platform(f'sum by (node)(rate(node_network_receive_bytes_total{{{PLATFORM_SEL},{PLATFORM_DEV}}}[5m]))')
+        p_tx = per_platform(f'sum by (node)(rate(node_network_transmit_bytes_total{{{PLATFORM_SEL},{PLATFORM_DEV}}}[5m]))')
+        p_ready = {s["metric"].get("node"): float(s["value"][1])
+                   for s in q(f'kube_node_status_condition{{condition="Ready",status="true",{PLATFORM_KSM}}}')}
+    except Exception as exc:
+        print(f"estate_snapshot: platform metrics unavailable: {exc}", file=sys.stderr)
+        p_cores = p_mem = p_disk = p_cpu = p_ram = p_dsk = p_load = p_rx = p_tx = p_ready = {}
+    for t in TOPO["nodes"]:
+        if len(t) < 10 or t[9] != "platform":
+            continue
+        n = t[0]
+        seen = n in p_load
+        pct = [round(d.get(n, 0), 1) if seen else None for d in (p_cpu, p_ram, p_dsk)]
+        state = "down" if p_ready.get(n) == 0 else (("degraded" if seen and max(pct) >= 90 else "up") if seen else "unknown")
+        nodes.append(dict(
+            id=n, name=n, site=t[1], role=t[2], arch=t[3], lan_ip=t[4],
+            cpu_cores=int(p_cores.get(n, t[5])), ram_bytes=int(p_mem.get(n, t[6])),
+            disk_bytes=int(p_disk.get(n, t[7])), cpu_pct=pct[0], ram_pct=pct[1], disk_pct=pct[2],
+            net_rx_bps=round(p_rx.get(n, 0)), net_tx_bps=round(p_tx.get(n, 0)),
+            load1=round(p_load.get(n, 0), 2), temp_c=None,
+            state=state, age_s=0 if seen else None, public_ip_locked=t[8], cluster="platform"))
 
     placed = set(HOUSE) | {"doks-1"}
     pod_node = {}

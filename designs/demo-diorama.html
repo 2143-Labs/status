@@ -79,7 +79,7 @@
 <section id="plain" class="plain" aria-labelledby="plain-h"><h2 id="plain-h">All data as tables</h2></section>
 <noscript><p>This view needs JavaScript. <a href="live-normal.html">Plain status page</a>.</p></noscript>
 <script type="module">
-import { start, params, renderPlain, scenarioBar, mountModes, stateWord, fmtBytes, fmtPct, fmtAge, esc } from "./estate-core.js";
+import { start, params, renderPlain, scenarioBar, mountModes, stateWord, fmtBytes, fmtPct, fmtAge, esc, pctWidth } from "./estate-core.js";
 import { simulate } from "./estate-sim.js";
 
 const $ = (s) => document.querySelector(s);
@@ -254,10 +254,10 @@ function closePanel() {
 function panel() {
   const v = shown(), n = v.nodes.find((x) => x.id === sel); if (!n) return closePanel();
   const ws = v.workloads.filter((w) => w.node === n.id).sort((a, b) => b.ram_req_bytes - a.ram_req_bytes);
-  const ub = (k, p) => `<span>${k}</span><span><i class="${grade(p)}" style="width:${p}%"></i></span><span>${fmtPct(p)}</span>`;
+  const ub = (k, p) => `<span>${k}</span><span><i class="${grade(p)}" style="width:${pctWidth(p)}"></i></span><span>${fmtPct(p)}</span>`;
   const hadX = document.activeElement?.classList.contains("x");
   $("#panel").innerHTML = `<button type="button" class="x" aria-label="Close">Esc</button><h2>${esc(n.name)}</h2>
-    <p><span class="st st-${sk(n.state)}">${stateWord(n.state)}</span> · ${esc(n.site)} · ${esc(n.role)} · ${n.arch}<br>
+    <p><span class="st st-${sk(n.state)}">${stateWord(n.state)}</span> · ${esc(n.site)} · ${esc(n.role)} · ${n.arch} · ${esc(n.cluster || "")}<br>
     ${n.lan_ip ? esc(n.lan_ip) : "—"}${n.public_ip_locked ? ' <span class="chip locked">Sign in to reveal</span>' : ""}<br>
     ${n.cpu_cores} cores · ${fmtBytes(n.ram_bytes)} RAM · ${fmtBytes(n.disk_bytes)} disk<br>network ${bw(n)}<br>reported ${n.age_s == null ? "not measured" : fmtAge(n.age_s)}${day < 89 && est.frozen ? " · " + NOREC : ""}</p>
     <div class="ub">${ub("cpu", n.cpu_pct)}${ub("ram", n.ram_pct)}${ub("disk", n.disk_pct)}</div>

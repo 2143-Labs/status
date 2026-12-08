@@ -111,19 +111,19 @@
 /* Provider identity colours. Chosen in OKLCH: one lightness per mode (ink L .45 light / .80 dark, tint L .95 / .28)
    so Home and DigitalOcean carry equal visual weight and differ only in hue; hues sit away from the status hues
    (ok/warn/bad/accent) so a building never reads as a state. ?scheme=map|slate|mono */
-:root{--home-ink:#605612;--home-tint:#f3efd9;--do-ink:#006173;--do-tint:#d9f4fb}
+:root{--home-ink:#605612;--home-tint:#f3efd9;--do-ink:#006173;--do-tint:#d9f4fb;--hostinger-ink:#9a3412;--hostinger-tint:#ffedd5;--contabo-ink:#115e59;--contabo-tint:#ccfbf1}
 :root[data-scheme=slate]{--home-ink:#833f27;--home-tint:#ffe7dd;--do-ink:#295b77;--do-tint:#e0f2fd}
 :root[data-scheme=mono]{--home-ink:var(--fg);--home-tint:var(--bg);--do-ink:var(--fg);--do-tint:var(--bg)}
 @media (prefers-color-scheme:dark){
-  :root{--home-ink:#cabf7f;--home-tint:#2c2918;--do-ink:#7acce0;--do-tint:#172d32}
+  :root{--home-ink:#cabf7f;--home-tint:#2c2918;--do-ink:#7acce0;--do-tint:#172d32;--hostinger-ink:#fdba74;--hostinger-tint:#7c2d12;--contabo-ink:#5eead4;--contabo-tint:#134e4a}
   :root[data-scheme=slate]{--home-ink:#f6a88d;--home-tint:#38231c;--do-ink:#92c6e5;--do-tint:#1d2b33}
   :root[data-scheme=mono]{--home-ink:var(--fg);--home-tint:var(--bg);--do-ink:var(--fg);--do-tint:var(--bg)}
 }
-.p-home{--ink:var(--home-ink);--tint:var(--home-tint)}.p-do{--ink:var(--do-ink);--tint:var(--do-tint)}
-.bld.p-home:not(.planned),.bld.p-do:not(.planned){border-color:var(--ink)}
-.bld.p-home .front,.bld.p-do .front{box-shadow:0 10px 0 0 color-mix(in srgb,var(--ink) 55%,var(--bg))}
-.bld.p-home .frontr,.bld.p-do .frontr{box-shadow:10px 0 0 0 color-mix(in srgb,var(--ink) 35%,var(--bg))}
-.lb.bl.p-home:not(.planned),.lb.bl.p-do:not(.planned){color:var(--ink);background:var(--tint);border-color:var(--ink);box-shadow:3px 3px 0 color-mix(in srgb,var(--ink) 35%,var(--bg))}
+.p-home{--ink:var(--home-ink);--tint:var(--home-tint)}.p-do{--ink:var(--do-ink);--tint:var(--do-tint)}.p-hostinger{--ink:var(--hostinger-ink);--tint:var(--hostinger-tint)}.p-contabo{--ink:var(--contabo-ink);--tint:var(--contabo-tint)}
+.bld.p-home:not(.planned),.bld.p-do:not(.planned),.bld.p-hostinger:not(.planned),.bld.p-contabo:not(.planned){border-color:var(--ink)}
+.bld.p-home .front,.bld.p-do .front,.bld.p-hostinger .front,.bld.p-contabo .front{box-shadow:0 10px 0 0 color-mix(in srgb,var(--ink) 55%,var(--bg))}
+.bld.p-home .frontr,.bld.p-do .frontr,.bld.p-hostinger .frontr,.bld.p-contabo .frontr{box-shadow:10px 0 0 0 color-mix(in srgb,var(--ink) 35%,var(--bg))}
+.lb.bl.p-home:not(.planned),.lb.bl.p-do:not(.planned),.lb.bl.p-hostinger:not(.planned),.lb.bl.p-contabo:not(.planned){color:var(--ink);background:var(--tint);border-color:var(--ink);box-shadow:3px 3px 0 color-mix(in srgb,var(--ink) 35%,var(--bg))}
 .head select{font:inherit;font-size:.8rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px}
 .insp{position:sticky;top:3.2rem;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:.7rem .8rem;font-size:.85rem;max-height:calc(100vh - 4rem);overflow:auto}
 .insp h2{font-size:1rem;margin:0 0 .3rem}
@@ -155,7 +155,7 @@
 <section id="plain" class="plain" aria-labelledby="plain-h"><h2 id="plain-h">All data as tables</h2></section>
 <noscript><p>This view needs JavaScript. <a href="live-normal.html">Plain status page</a>.</p></noscript>
 <script type="module">
-import { start, renderPlain, scenarioBar, mountModes, stateWord, fmtBytes, fmtPct, fmtMs, fmtAge, esc } from "./estate-core.js";
+import { start, renderPlain, scenarioBar, mountModes, stateWord, fmtBytes, fmtPct, fmtMs, fmtAge, esc, pctWidth } from "./estate-core.js";
 
 const $ = (s) => document.querySelector(s);
 const stage = $("#stage"), plain = $("#plain"), fp = $("#fp"), ov = $("#ov"), cam = $("#cam"), insp = $("#insp");
@@ -168,7 +168,7 @@ scenarioBar($("#scenario-bar"));
   set(q.get("scheme"));
   pick.addEventListener("change", () => { set(pick.value); q.set("scheme", pick.value); history.replaceState(null, "", "?" + q); });
 }
-const provCls = (pid) => (pid === "home" ? " p-home" : pid === "do" ? " p-do" : "");
+const provCls = (pid) => (pid === "home" ? " p-home" : pid === "do" ? " p-do" : pid === "hostinger" ? " p-hostinger" : pid === "contabo" ? " p-contabo" : "");
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 const sk = (s) => (["up", "degraded", "down"].includes(s) ? s : "unknown");
 const grade = (p) => (p >= 90 ? "b" : p >= 75 ? "w" : "");
@@ -187,7 +187,7 @@ function roomSummary(e, st) {
 }
 
 const U = 24;                          // px per tile in floor-plan space
-const SITE_ORDER = ["isp-lan", "house", "nyc1", "tor1", "ash", "do-edge"];
+const SITE_ORDER = ["isp-lan", "house", "nyc1", "tor1", "bos", "contabo-use", "ash", "do-edge"];
 const ROW_H = 3, PAD = 1, GAP = 3;     // tiles
 let est = null, built = "", sel = null, zoom = null, OX = 0, OY = 0;
 // Free camera from the mouse wheel, on top of the fitted view: extra scale k (1 = fitted) and a pan in view px.
@@ -291,7 +291,7 @@ function serviceSite(e, c) {
 
 // Buildings = provider × role. CDN home-proxy (edge) buildings stand in front of the origins,
 // between the street and the house; they are dashed while planned.
-const BUILDING_ROWS = [["hetzner:edge", "do:edge"], ["home:origin", "do:origin"]];
+const BUILDING_ROWS = [["hetzner:edge", "do:edge"], ["home:origin", "do:origin", "hostinger:origin", "contabo:origin"]];
 const bkOf = (site) => site.provider + ":" + (site.role || "origin");
 const siteBk = (sid) => { const s = est?.sites.find((x) => x.id === sid); return s ? bkOf(s) : null; };
 
@@ -367,11 +367,19 @@ function build(e) {
           } else els.set("st:" + o.s.id, div("tile st", fp, put("st:" + o.s.id, m0 + i, mY)));
         });
         const kn = cs.map((o, i) => (o.n && isKube(o.n) ? i : -1)).filter((i) => i >= 0);
-        if (hasVip && kn.length) {
-          // One box = one network: the k3s cluster. The VIP comes out of it into its own row.
-          const x0 = rx + 1 + kn[0] * 3 - 0.5, x1 = rx + 1 + kn[kn.length - 1] * 3 + 2.5, cx = (x0 + x1) / 2;
+        const knByCluster = new Map();
+        kn.forEach((i) => {
+          const c = cs[i].n.cluster || "home";
+          knByCluster.set(c, [...(knByCluster.get(c) || []), i]);
+        });
+        for (const [cluster, idxs] of knByCluster) {
+          const x0 = rx + 1 + idxs[0] * 3 - 0.5, x1 = rx + 1 + idxs[idxs.length - 1] * 3 + 2.5;
           div("kube", fp, { left: px(x0), top: px(yMach + 0.1), width: px(x1 - x0), height: px(2.8) });
-          pos.set("kube:" + s.id, { x: x0 + 0.6, y: yMach + 2.9, n: kn.length, x1 });
+          pos.set(`kube:${s.id}:${cluster}`, { x: x0 + 0.6, y: yMach + 2.9, n: idxs.length, x1, cluster });
+        }
+        if (hasVip && knByCluster.has("home")) {
+          const hi = knByCluster.get("home");
+          const x0 = rx + 1 + hi[0] * 3 - 0.5, x1 = rx + 1 + hi[hi.length - 1] * 3 + 2.5, cx = (x0 + x1) / 2;
           const v = vip(s.id)[0], vw = 5;
           els.set("st:" + v.id, div("tile st vip", fp, { left: px(cx - vw / 2), top: px(yVip + 0.5), width: px(vw), height: px(1.8) }));
           pos.set("st:" + v.id, { x: cx, y: yVip + 1.4 });
@@ -539,8 +547,12 @@ function build(e) {
       for (const h of EXTRA_HOSTS.filter((x) => x.site === sid)) label("n:" + h.id, "", `<b>${esc(h.name)}</b>`, () => select("h", h.id), "d", bk);
       for (const st of e.stations.filter((x) => x.site === sid && x.tier === "compute" && x.kind !== "vip" && !nodeIds.has(x.id))) label("st:" + st.id, "", "", () => select("st", st.id), "d", bk);
       for (const st of e.stations.filter((x) => x.site === sid && x.kind === "vip")) label("st:" + st.id, "vip", "", () => select("st", st.id), "rm", bk);
-      const kp = pos.get("kube:" + sid);
-      if (kp) label("kube:" + sid, "kube-l", `<b>k3s cluster</b>`, () => zoomTo(bk), "d", bk);
+      for (const key of Array.from(pos.keys())) {
+        const prefix = "kube:" + sid + ":";
+        if (!key.startsWith(prefix)) continue;
+        const cluster = key.slice(prefix.length);
+        label(key, "kube-l", `<b>k3s cluster</b>${cluster === "home" ? "" : " · " + esc(cluster)}`, () => zoomTo(bk), "d", bk);
+      }
       if (pos.get("sl:" + sid)) label("sl:" + sid, "dl-l sv-l", "<b>Traefik services</b> · by hostname", () => zoomTo(bk), "d", bk);
       for (const c of e.components.filter((x) => serviceSite(e, x) === sid)) label("c:" + c.id, "", "", () => select("c", c.id), "d", bk);
       // A station that is drawn as a direct-service port tile (SeaweedFS) already has its element and tip.
@@ -889,8 +901,8 @@ function inspect() {
   if (sel.t === "n") {
     const n = e.nodes.find((x) => x.id === sel.id); if (!n) return clearSel();
     const ws = e.workloads.filter((w) => w.node === n.id).sort((a, b) => b.ram_req_bytes - a.ram_req_bytes);
-    const ub = (k, p) => `<span>${k}</span><span><i class="${grade(p)}" style="width:${p}%"></i></span><span>${fmtPct(p)}</span>`;
-    h = `<h2>Rack ${esc(n.name)}</h2><p><span class="st st-${sk(n.state)}">${stateWord(n.state)}</span> · ${esc(n.role)} · ${n.arch}<br>${n.lan_ip ? esc(n.lan_ip) : "—"}${n.public_ip_locked ? ' <span class="chip locked">Sign in to reveal</span>' : ""}<br>${n.cpu_cores} cores · ${fmtBytes(n.ram_bytes)} · ${fmtBytes(n.disk_bytes)}<br>network ${net(n.net_rx_bps, n.net_tx_bps)}<br>reported ${n.age_s == null ? "not measured" : fmtAge(n.age_s)}</p>
+    const ub = (k, p) => `<span>${k}</span><span><i class="${grade(p)}" style="width:${pctWidth(p)}"></i></span><span>${fmtPct(p)}</span>`;
+    h = `<h2>Rack ${esc(n.name)}</h2><p><span class="st st-${sk(n.state)}">${stateWord(n.state)}</span> · ${esc(n.role)} · ${n.arch} · ${esc(n.cluster || "")}<br>${n.lan_ip ? esc(n.lan_ip) : "—"}${n.public_ip_locked ? ' <span class="chip locked">Sign in to reveal</span>' : ""}<br>${n.cpu_cores} cores · ${fmtBytes(n.ram_bytes)} · ${fmtBytes(n.disk_bytes)}<br>network ${net(n.net_rx_bps, n.net_tx_bps)}<br>reported ${n.age_s == null ? "not measured" : fmtAge(n.age_s)}</p>
       <div class="ub">${ub("cpu", n.cpu_pct)}${ub("ram", n.ram_pct)}${ub("disk", n.disk_pct)}</div>
       <p><strong>Tenants</strong> (RAM requests packed)</p><div class="pack">${ws.map((w) => `<i style="width:${((100 * w.ram_req_bytes) / n.ram_bytes).toFixed(2)}%" title="${esc(w.name)}"></i>`).join("")}</div>
       <table><tbody>${ws.map((w) => `<tr><td>${esc(w.name)}${movedFrom.has(w.id) ? ` <span class="moved">moved from ${esc(movedFrom.get(w.id).from)}</span>` : ""}</td><td>${fmtBytes(w.ram_req_bytes)} · ${w.ram_bytes == null ? "?" : fmtBytes(w.ram_bytes)}</td><td>${w.ready ? "ready" : "not ready"} · ${w.restarts}↻</td><td>${esc(w.version || "")}</td></tr>`).join("") || "<tr><td>No workloads</td></tr>"}</tbody></table>

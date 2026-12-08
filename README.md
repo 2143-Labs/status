@@ -48,7 +48,10 @@ status never colour-only, and no IP addresses or internal hostnames.
 
 The gallery pod runs a `live` sidecar that executes `scripts/estate_snapshot.py --live`
 every 30 s and writes `/estate-live.json` (components from the droplet's public
-`status.json`, machines and pods from the home Mimir at `192.168.6.23:8080`). Demo pages
+`status.json`, machines and pods from the home Mimir at `192.168.6.23:8080`, and
+platform node metrics with `cluster="platform"` — node-exporter on plat-bos,
+plat-nyc and plat-home, plus kube-state-metrics Ready, pushed through pite's
+wg-home proxy). Demo pages
 load it by default and re-fetch it every 30 s; if it is missing they fall back to
 `estate-real.json`, then the simulator, and say so. `?source=sim` forces the simulator.
 Only the `today` layout exists in real data, so Target needs `?source=sim`.

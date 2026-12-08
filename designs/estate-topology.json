@@ -3,7 +3,9 @@
   "providers": [
     ["home", "Home"],
     ["do", "DigitalOcean"],
-    ["hetzner", "Hetzner"]
+    ["hetzner", "Hetzner"],
+    ["hostinger", "Hostinger"],
+    ["contabo", "Contabo"]
   ],
   "sites": [
     ["isp-lan", "Verizon LAN", "home", "home", "origin"],
@@ -11,7 +13,9 @@
     ["nyc1", "nyc1", "do", "cloud", "origin"],
     ["tor1", "tor1", "do", "cloud", "origin"],
     ["ash", "Ashburn edge", "hetzner", "cloud", "edge"],
-    ["do-edge", "nyc1 edge", "do", "cloud", "edge"]
+    ["do-edge", "nyc1 edge", "do", "cloud", "edge"],
+    ["bos", "Boston", "hostinger", "cloud", "origin"],
+    ["contabo-use", "Contabo US East", "contabo", "cloud", "origin"]
   ],
   "stations": {
     "today": [
@@ -28,7 +32,10 @@
       ["s3", "SeaweedFS S3 · 192.168.6.31", "house", "service", "store", false],
       ["home-pi", "home-pi · Attic cache", "isp-lan", "service", "host", false],
       ["status-1", "status-1 · statusd", "tor1", "service", "probe", false],
-      ["pite", "pite · home monitor", "house", "service", "reporter", false]
+      ["pite", "pite · home monitor", "house", "service", "reporter", false],
+      ["plat-bos", "plat-bos · edge", "bos", "compute", "edge", false],
+      ["plat-nyc", "plat-nyc · edge", "contabo-use", "compute", "edge", false],
+      ["plat-home", "plat-home · voter", "house", "compute", "host", false]
     ],
     "target": [
       ["internet", "Internet", null, "ingress", "internet", false],
@@ -61,7 +68,11 @@
       ["doks-wg", "doks", "wg", "tunnel", "WireGuard"],
       ["wg-router", "wg", "router", "tunnel", "WireGuard · home-initiated"],
       ["probe-public", "status-1", "internet", "probe", "probes"],
-      ["pite-report", "pite", "status-1", "report", "reports"]
+      ["pite-report", "pite", "status-1", "report", "reports"],
+      ["internet-plat-bos", "internet", "plat-bos", "public", "public HTTPS"],
+      ["internet-plat-nyc", "internet", "plat-nyc", "public", "public HTTPS"],
+      ["plat-bos-plat-home", "plat-bos", "plat-home", "tunnel", "wg-plat"],
+      ["plat-nyc-plat-home", "plat-nyc", "plat-home", "tunnel", "wg-plat"]
     ],
     "target": [
       ["internet-s1", "internet", "edge-s1", "public", "public HTTPS"],
@@ -90,6 +101,7 @@
       "2143-me-user": ["internet-lb", "lb-doks"],
       "i-2143-me": ["internet-lb", "lb-doks"],
       "temporal": ["doks-wg", "wg-router", "router-traefik"],
+      "platform": ["internet-plat-bos"],
       "*": ["router-traefik"]
     },
     "target": {
@@ -123,7 +135,12 @@
       {"id": "mongo", "kind": "call", "name": "home worker → DO MongoDB", "from": "router", "to": "doks",
        "path": ["wg-router", "doks-wg"], "note": "10.99.0.2:32040, home-initiated."},
       {"id": "lan-only", "kind": "request", "name": "LAN / tailnet only", "from": "tailnet", "to": "traefik",
-       "path": ["tailnet-traefik"], "note": "*.ts.2143.me resolve to private addresses only."}
+       "path": ["tailnet-traefik"], "note": "*.ts.2143.me resolve to private addresses only."},
+      {"id": "platform", "kind": "request", "name": "cloud.2143.me", "from": "internet", "to": "plat-bos",
+       "path": ["internet-plat-bos"], "calls": ["platform-mesh"],
+       "note": "Platform edge on plat-bos/plat-nyc; no public load balancer."},
+      {"id": "platform-mesh", "kind": "call", "name": "plat-bos/nyc → plat-home", "from": "plat-bos", "to": "plat-home",
+       "path": ["plat-bos-plat-home"], "note": "wg-plat; etcd and the API."}
     ],
     "target": [
       {"id": "home-direct", "kind": "request", "name": "Home via edge", "from": "internet", "to": "traefik",
@@ -158,21 +175,25 @@
       "i.2143.baby", "i.2143.moe", "i.2143.christmas", "i.prod.john2143.com"],
     "lan-only": ["argocd.ts.2143.me", "cameras.ts.2143.me", "cams.ts.2143.me", "files-ui.ts.2143.me", "home.ts.2143.me",
       "immich.ts.2143.me", "longhorn.ts.2143.me", "mail.ts.2143.me", "openbao.ts.2143.me", "stalwart.ts.2143.me",
-      "temporal.ts.2143.me", "unifi.ts.2143.me"]
+      "temporal.ts.2143.me", "unifi.ts.2143.me"],
+    "platform": ["argo.cloud.2143.me", "bao.cloud.2143.me", "whoami.cloud.2143.me", "*.tenant.cloud.2143.me"]
   },
   "nodes": [
-    ["home-pi", "isp-lan", "standalone", "arm64", "192.168.0.154", 4, 4294967296, 128000000000, false],
-    ["closet", "house", "server", "amd64", "192.168.5.36", 16, 68719476736, 2000000000000, false],
-    ["arch", "house", "server", "amd64", "192.168.5.76", 24, 137438953472, 4000000000000, false],
-    ["nas", "house", "server", "amd64", "192.168.5.175", 8, 34359738368, 48000000000000, false],
-    ["big", "house", "agent", "amd64", "192.168.5.68", 12, 51539607552, 1000000000000, false],
-    ["office", "house", "agent", "amd64", "192.168.5.209", 8, 34359738368, 1000000000000, false],
-    ["pite", "house", "agent", "arm64", "192.168.5.9", 4, 8589934592, 256000000000, false],
-    ["doks-1", "nyc1", "doks", "amd64", "10.116.0.3", 2, 4294967296, 80000000000, true],
-    ["status-1", "tor1", "droplet", "amd64", "10.118.0.2", 1, 536870912, 10000000000, true]
+    ["home-pi", "isp-lan", "standalone", "arm64", "192.168.0.154", 4, 4294967296, 128000000000, false, "standalone"],
+    ["closet", "house", "server", "amd64", "192.168.5.36", 16, 68719476736, 2000000000000, false, "home"],
+    ["arch", "house", "server", "amd64", "192.168.5.76", 24, 137438953472, 4000000000000, false, "home"],
+    ["nas", "house", "server", "amd64", "192.168.5.175", 8, 34359738368, 48000000000000, false, "home"],
+    ["big", "house", "agent", "amd64", "192.168.5.68", 12, 51539607552, 1000000000000, false, "home"],
+    ["office", "house", "agent", "amd64", "192.168.5.209", 8, 34359738368, 1000000000000, false, "home"],
+    ["pite", "house", "agent", "arm64", "192.168.5.9", 4, 8589934592, 256000000000, false, "home"],
+    ["doks-1", "nyc1", "doks", "amd64", "10.116.0.3", 2, 4294967296, 80000000000, true, "doks"],
+    ["status-1", "tor1", "droplet", "amd64", "10.118.0.2", 1, 536870912, 10000000000, true, "do"],
+    ["plat-bos", "bos", "server", "amd64", "10.98.1.11", 4, 17179869184, 100000000000, true, "platform"],
+    ["plat-nyc", "contabo-use", "server", "amd64", "10.98.1.12", 6, 12884901888, 100000000000, true, "platform"],
+    ["plat-home", "house", "server", "amd64", "192.168.5.50", 16, 17179869184, 100000000000, false, "platform"]
   ],
   "edge_nodes": [
-    ["edge-1", "ash", "edge", "amd64", "10.61.0.1", 2, 2147483648, 20000000000, true],
-    ["edge-2", "do-edge", "edge", "amd64", "10.61.0.2", 2, 2147483648, 20000000000, true]
+    ["edge-1", "ash", "edge", "amd64", "10.61.0.1", 2, 2147483648, 20000000000, true, "edge"],
+    ["edge-2", "do-edge", "edge", "amd64", "10.61.0.2", 2, 2147483648, 20000000000, true, "edge"]
   ]
 }

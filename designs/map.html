@@ -85,7 +85,7 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem;color:
   </div>
 
   <figure>
-    <svg class="diagram" viewBox="0 0 1000 580" role="img"
+    <svg class="diagram" viewBox="0 0 1000 740" role="img"
          aria-label="Monitoring map: the status host probes public services every 30 seconds and stores history in SQLite; pite reports home cluster state to it every 30 seconds; two edge slots are live and carry Matrix TURN.">
       <defs>
         <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -105,7 +105,7 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem;color:
       <!-- visitors -->
       <rect x="350" y="6" width="300" height="44" rx="22" class="box"/>
       <text x="500" y="34" text-anchor="middle" class="title">Visitors — HTTPS</text>
-      <text x="500" y="64" text-anchor="middle" class="muted">one page · 30 s refresh · works without JavaScript</text>
+      <text x="500" y="64" text-anchor="middle" class="muted">one page · 30 s refresh · static view works without JavaScript; live platform status needs it</text>
       <path d="M350,28 L250,28 L250,90" class="wire" marker-end="url(#arr)"/>
 
       <!-- status host -->
@@ -185,19 +185,38 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem;color:
       <text x="736" y="472" class="muted">rate limit · CrowdSec</text>
       <text x="736" y="490" class="muted">Anubis for other apps</text>
 
+      <!-- platform cluster -->
+      <rect x="40" y="580" width="920" height="140" rx="12" class="box"/>
+      <text x="58" y="604" class="title">platform cluster · cloud.2143.me</text>
+      <text x="410" y="604" class="muted">one Alloy scrape · home Mimir over wg-home</text>
+      <rect x="58" y="610" width="260" height="90" rx="8" class="box sub"/>
+      <text x="72" y="634" class="title">plat-bos · edge</text>
+      <text x="72" y="656" id="plat-bos">not reporting</text>
+      <text x="72" y="678" class="muted">Hostinger · wg-plat</text>
+      <rect x="338" y="610" width="260" height="90" rx="8" class="box sub"/>
+      <text x="352" y="634" class="title">plat-nyc · edge</text>
+      <text x="352" y="656" id="plat-nyc">not reporting</text>
+      <text x="352" y="678" class="muted">Contabo · wg-plat</text>
+      <rect x="618" y="610" width="260" height="90" rx="8" class="box sub"/>
+      <text x="632" y="634" class="title">plat-home · voter</text>
+      <text x="632" y="656" id="plat-home">not reporting</text>
+      <text x="632" y="678" class="muted">home LAN · wg-plat</text>
+      <text x="500" y="712" text-anchor="middle" class="muted">coturn · derper · k3s voter · node-exporter 9101 · Alloy → pite</text>
+
       <!-- report path -->
       <path d="M183,346 L183,314" class="report" marker-end="url(#arrrep)"/>
       <text x="196" y="336" class="plan" style="fill:var(--info)">report · bearer</text>
     </svg>
 
     <div class="cards">
-      <div class="card"><h4>Visitors — HTTPS</h4><p>One page · 30 s refresh · works without JavaScript</p></div>
+      <div class="card"><h4>Visitors — HTTPS</h4><p>One page · 30 s refresh · static view works without JavaScript; live platform status needs it</p></div>
       <div class="card"><h4>status host · droplet <span class="pill ok">✓ operational</span></h4><p>Caddy · statusd · SQLite history</p></div>
       <div class="card"><h4>Home apps <span class="pill ok">✓ up</span></h4><p>john2143.com · files · images · au · chat · tasks · llm · mail</p></div>
       <div class="card"><h4>DigitalOcean apps <span class="pill ok">✓ up</span></h4><p>2143.me · i.2143.me · labs · openfront</p></div>
       <div class="card"><h4>Client sites <span class="pill ok">✓ up</span></h4><p>aross.studio · balabusta.homes · chess · anni · mm.b</p></div>
       <div class="card"><h4>Edge slots <span class="pill ok">✓ 2 live</span></h4><p>s1 Linode · s2 Hetzner · L4 passthrough · carrying Matrix TURN</p></div>
       <div class="card home"><h4>home k3s</h4><p>pite reports every 30 s · 6/6 nodes Ready · pods healthy · 0 alerts</p><p>No inbound from the internet · no DNS record points here</p></div>
+      <div class="card"><h4>Platform cluster</h4><p id="plat-summary">live status unavailable</p><p>cloud.2143.me · node metrics into home Mimir</p></div>
     </div>
 
     <div class="legend">
@@ -267,8 +286,26 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem;color:
 
   <footer>
     <span>Design preview — sample data, not live.</span>
-    <span>2143 Labs · no scripts, no trackers</span>
+    <span>2143 Labs · one module for live platform status · no trackers</span>
   </footer>
 </main>
+<noscript><p class="small">Live platform status needs JavaScript; the static cards are a sample.</p></noscript>
+<script type="module">
+import { stateWord, fmtPct } from "./estate-core.js";
+(async () => {
+  try {
+    const r = await fetch("estate-live.json", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const e = await r.json();
+    const ns = (e.nodes || []).filter((n) => n.cluster === "platform");
+    const up = ns.filter((n) => n.state === "up").length;
+    document.getElementById("plat-summary").textContent = `${up}/${ns.length} up · ${ns.map((n) => `${n.name} ${stateWord(n.state)}`).join(" · ")}`;
+    for (const n of ns) {
+      const el = document.getElementById("plat-" + n.id);
+      if (el) el.textContent = `${stateWord(n.state)} · CPU ${fmtPct(n.cpu_pct)} · RAM ${fmtPct(n.ram_pct)} · disk ${fmtPct(n.disk_pct)}`;
+    }
+  } catch { document.getElementById("plat-summary").textContent = "live status unavailable"; }
+})();
+</script>
 </body>
 </html>
