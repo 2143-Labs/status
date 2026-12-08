@@ -308,7 +308,7 @@ import { stateWord, fmtPct } from "./estate-core.js";
     const up = ns.filter((n) => n.state === "up").length;
     document.getElementById("plat-summary").textContent = `${up}/${ns.length} up · ${ns.map((n) => `${n.name} ${stateWord(n.state)}`).join(" · ")}`;
     for (const n of ns) {
-      const el = document.getElementById("plat-" + n.id);
+      const el = document.getElementById(n.id);
       if (el) el.textContent = `${stateWord(n.state)} · CPU ${fmtPct(n.cpu_pct)} · RAM ${fmtPct(n.ram_pct)} · disk ${fmtPct(n.disk_pct)}`;
     }
   } catch { document.getElementById("plat-summary").textContent = "live status unavailable"; }
