@@ -294,9 +294,16 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem;color:
 import { stateWord, fmtPct } from "./estate-core.js";
 (async () => {
   try {
-    const r = await fetch("estate-live.json", { cache: "no-store" });
-    if (!r.ok) throw new Error(r.status);
-    const e = await r.json();
+    let e;
+    try {
+      const r = await fetch("estate-live.json", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      e = await r.json();
+    } catch {
+      const r = await fetch("estate-real.json", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      e = await r.json();
+    }
     const ns = (e.nodes || []).filter((n) => n.cluster === "platform");
     const up = ns.filter((n) => n.state === "up").length;
     document.getElementById("plat-summary").textContent = `${up}/${ns.length} up · ${ns.map((n) => `${n.name} ${stateWord(n.state)}`).join(" · ")}`;
