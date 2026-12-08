@@ -150,6 +150,8 @@ export function fmtBytes(n) {
   return `${n >= 10 || i === 0 ? Math.round(n) : n.toFixed(1)} ${u[i]}`;
 }
 
+export const pctWidth = (p) => `${Number.isFinite(p) ? Math.max(0, Math.min(100, p)) : 0}%`;
+
 export function fmtPct(n) {
   return n == null ? "—" : `${Math.round(n)}%`;
 }
@@ -172,12 +174,12 @@ export function renderPlain(e, el) {
   const age = (n) => (n.state === "unknown" ? fmtAge(n.age_s) : fmtAge(n.age_s));
   const hosts = Object.fromEntries((e.stations || []).map((s) => [s.id, s.name]));
   const comps = e.components.map((c) => `<tr id="row-component-${esc(c.id)}"><th scope="row">${esc(c.name)}</th><td>${stateBadge(c.state)}</td><td>${fmtMs(c.latency_ms)}</td><td>${c.uptime ? c.uptime["30d"] + "%" : "—"}</td><td>${c.cert_days ?? "—"}</td><td>${c.group === "web" ? fmtAge(e.sample_age_s) : fmtAge(e.home_age_s)}</td></tr>`).join("");
-  const nodes = e.nodes.map((n) => `<tr id="row-node-${esc(n.id)}"><th scope="row">${esc(n.name)}</th><td>${esc(n.site)}</td><td>${esc(n.role)}</td><td>${n.lan_ip ? esc(n.lan_ip) : "—"}${n.public_ip_locked ? ' <span class="chip locked">Sign in to reveal</span>' : ""}</td><td>${fmtPct(n.cpu_pct)}</td><td>${fmtPct(n.ram_pct)}</td><td>${fmtPct(n.disk_pct)}</td><td>${stateBadge(n.state)}</td><td>${age(n)}</td></tr>`).join("");
+  const nodes = e.nodes.map((n) => `<tr id="row-node-${esc(n.id)}"><th scope="row">${esc(n.name)}</th><td>${esc(n.site)}</td><td>${esc(n.role)}</td><td>${n.lan_ip ? esc(n.lan_ip) : "—"}${n.public_ip_locked ? ' <span class="chip locked">Sign in to reveal</span>' : ""}</td><td>${esc(n.cluster || "—")}</td><td>${fmtPct(n.cpu_pct)}</td><td>${fmtPct(n.ram_pct)}</td><td>${fmtPct(n.disk_pct)}</td><td>${stateBadge(n.state)}</td><td>${age(n)}</td></tr>`).join("");
   const hops = e.hops.map((h) => `<tr id="row-hop-${esc(h.id)}"><th scope="row">${esc(hosts[h.from] || h.from)} → ${esc(hosts[h.to] || h.to)}</th><td>${esc(h.label)}</td><td>${fmtMs(h.latency_ms)}</td><td>${stateBadge(h.state)}</td></tr>`).join("");
   const note = e.load_error ? `<p class="plain-note">${esc(e.load_error)}.</p>` : "";
   el.innerHTML = `${head}${note}
 <table><caption>Components</caption><thead><tr><th scope="col">Name</th><th scope="col">State</th><th scope="col">Latency</th><th scope="col">30 d uptime</th><th scope="col">Cert days</th><th scope="col">Reported</th></tr></thead><tbody>${comps}</tbody></table>
-<table><caption>Nodes</caption><thead><tr><th scope="col">Name</th><th scope="col">Site</th><th scope="col">Role</th><th scope="col">LAN IP</th><th scope="col">CPU</th><th scope="col">RAM</th><th scope="col">Disk</th><th scope="col">State</th><th scope="col">Reported</th></tr></thead><tbody>${nodes}</tbody></table>
+<table><caption>Nodes</caption><thead><tr><th scope="col">Name</th><th scope="col">Site</th><th scope="col">Role</th><th scope="col">LAN IP</th><th scope="col">Cluster</th><th scope="col">CPU</th><th scope="col">RAM</th><th scope="col">Disk</th><th scope="col">State</th><th scope="col">Reported</th></tr></thead><tbody>${nodes}</tbody></table>
 <table><caption>Hops</caption><thead><tr><th scope="col">Path</th><th scope="col">Link</th><th scope="col">Latency</th><th scope="col">State</th></tr></thead><tbody>${hops}</tbody></table>`;
 }
 

@@ -71,8 +71,12 @@ test("layouts", () => {
   assert.ok(t.stations.some((s) => s.id === "do-lb"));
   assert.ok(hop(t, "internet-verizon") && hop(t, "verizon-router"));
   assert.equal(t.providers.find((p) => p.id === "hetzner").planned, true);
+  assert.equal(t.providers.find((p) => p.id === "linode").planned, false);
+  assert.equal(t.sites.find((s) => s.id === "newark").planned, false);
+  assert.equal(t.sites.find((s) => s.id === "ash").planned, true);
   assert.equal(t.sites.find((s) => s.id === "do-edge").planned, true);
   assert.equal(t.providers.find((p) => p.id === "do").planned, false);
+  assert.equal(node(t, "s1").site, "newark");
   const g = simulate({ layout: "target" });
   assert.ok(!g.stations.some((s) => s.id === "do-lb"));
   assert.ok(!hop(g, "internet-verizon"));

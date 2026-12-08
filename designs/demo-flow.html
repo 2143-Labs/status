@@ -287,10 +287,11 @@ function update(e) {
       const s = e.stations.find((x) => x.id === n.ref.id) || n.ref;
       const hs = e.hops.filter((h) => h.from === s.id || h.to === s.id);
       const routed = e.routes.filter((r) => r.path.some((p) => hs.some((h) => h.id === p)));
-      const worst = hs.some((h) => h.state === "down") ? "down" : hs.some((h) => h.state === "degraded") ? "degraded" : hs.length ? "up" : "unknown";
+      const nd = e.nodes?.find((x) => x.id === s.id);
+      const worst = nd ? nd.state : (hs.some((h) => h.state === "down") ? "down" : hs.some((h) => h.state === "degraded") ? "degraded" : hs.length ? "up" : "unknown");
       el.className = `card k-st s-${s.planned ? "unknown" : worst}` + (s.planned ? " planned" : "") + (el.classList.contains("on") ? " on" : "");
       el.querySelector(".nm").textContent = s.name;
-      const nd = e.nodes?.find((x) => x.id === s.id), bw = nd && (nd.net_rx_bps ?? 0) + (nd.net_tx_bps ?? 0) > 0;
+      const bw = nd && (nd.net_rx_bps ?? 0) + (nd.net_tx_bps ?? 0) > 0;
       el.querySelector(".sub").innerHTML = `${esc(s.kind)}${s.site ? " · " + esc(e.sites.find((x) => x.id === s.site)?.name || s.site) : ""}${s.planned ? " · planned" : ""}${s.id === "verizon" && e.layout === "today" ? ' · <span class="chip locked">Sign in to reveal</span>' : ""}${s.id === "pite" ? " · " + fmtAge(e.home_age_s) : ""}${bw ? ` · <span class="bw">↓${rate(nd.net_rx_bps)} ↑${rate(nd.net_tx_bps)}</span>` : ""}`;
       const bd = el.querySelector(".badge");
       const hostCount = routed.filter((r) => r.kind === "request").reduce((a, r) => a + r.hosts.length, 0);

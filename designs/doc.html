@@ -59,17 +59,18 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem;color:
 <body>
 <main>
   <h1>2143 Labs Status</h1>
-  <p class="meta">Design preview · sample probe data · 2026-10-19, edge state 2026-11-13 · monitored from the status host and pite</p>
+  <p class="meta">Design preview · sample probe data · 2026-10-19, edge state 2026-12-07 · monitored from the status host and pite</p>
 
   <div class="callout ok">
     <p><strong>All monitored services are operational.</strong> One maintenance window and two resolved
-    incidents in the last 30 days. Two edge slots are live and carry Matrix TURN; no website resolves to an
-    edge yet.</p>
+    incidents in the last 30 days. s1 (Linode) is live and carries Matrix TURN; the Hetzner slot is open. No website
+    resolves to an edge yet.</p>
   </div>
 
   <div class="grid">
     <div class="card"><h4>Services</h4><p class="big">12 / 12</p><p>public names answering</p></div>
     <div class="card"><h4>Home cluster</h4><p class="big">6 / 6</p><p>nodes Ready · 0 active alerts</p></div>
+    <div class="card"><h4>Platform cluster</h4><p class="big" id="plat-count">—</p><p id="plat-summary">live status unavailable</p></div>
     <div class="card"><h4>History</h4><p class="big">90 d</p><p>hourly rollups · outages to the second</p></div>
     <div class="card"><h4>Last check</h4><p class="big">4 s</p><p>external probe · pite report 6 s ago</p></div>
   </div>
@@ -137,12 +138,24 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem;color:
   </details>
 
   <details>
-    <summary>Edge slots <span class="pill ok">✓ 2 live</span><span class="count">2 of 2 up · TURN</span></summary>
+    <summary>Edge slots <span class="pill ok">✓ 1 live</span><span class="count">1 of 2 up · 1 open · TURN</span></summary>
     <div class="tw"><table>
       <thead><tr><th>Slot</th><th>State</th><th>7 d</th><th>30 d</th><th>90 d</th><th>Detail</th><th>Last 90 days</th></tr></thead>
       <tbody>
         <tr><td>s1 · Linode</td><td><span class="pill ok">✓ up</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="small">TURN · STUN · L4 · WireGuard</td><td><div class="strip" style="opacity:.25"></div><div class="axis"><span>live since 2026-11-13 · no history yet</span><span></span></div></td></tr>
-        <tr><td>s2 · Hetzner</td><td><span class="pill ok">✓ up</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="small">TURN · STUN · L4 · WireGuard</td><td><div class="strip" style="opacity:.25"></div><div class="axis"><span>live since 2026-11-13 · no history yet</span><span></span></div></td></tr>
+        <tr><td>s2 · Hetzner</td><td><span class="pill muted">◌ open</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="small">open slot · no machine</td><td><div class="strip" style="opacity:.25"></div><div class="axis"><span>capacity kept for the next edge</span><span></span></div></td></tr>
+      </tbody>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>Platform cluster <span class="pill muted">cloud.2143.me</span></summary>
+    <div class="tw"><table>
+      <thead><tr><th>Node</th><th>Live</th></tr></thead>
+      <tbody>
+        <tr data-node="plat-bos"><td>plat-bos</td><td id="plat-bos">—</td></tr>
+        <tr data-node="plat-nyc"><td>plat-nyc</td><td id="plat-nyc">—</td></tr>
+        <tr data-node="plat-home"><td>plat-home</td><td id="plat-home">—</td></tr>
       </tbody>
     </table></div>
   </details>
@@ -155,7 +168,7 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem;color:
       <tr><td>Home stops reporting</td><td>shows “not reporting” within 3 min, page stays up</td><td><span class="pill ok">✓ 2 m 10 s</span></td><td class="num">2026-10-18</td></tr>
       <tr><td>Restore history from snapshot</td><td>lose at most one day</td><td><span class="pill ok">✓ 24 h</span></td><td class="num">2026-10-18</td></tr>
       <tr><td>TLS renewal</td><td>no lapse</td><td><span class="pill ok">✓ 62 d left</span></td><td class="num">2026-10-19</td></tr>
-      <tr><td>Edge slot destroyed</td><td>0 failed requests with two live</td><td><span class="pill muted">◌ not drilled yet</span></td><td class="num">—</td></tr>
+      <tr><td>Edge slot destroyed</td><td>0 failed requests with one live</td><td><span class="pill muted">◌ not drilled yet</span></td><td class="num">—</td></tr>
     </tbody>
   </table>
   </div>
@@ -189,8 +202,34 @@ footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:.8rem;color:
 
   <footer>
     <span>Design preview — sample data, not live.</span>
-    <span>2143 Labs · no scripts, no trackers</span>
+    <span>2143 Labs · one module for live platform status · no trackers</span>
   </footer>
 </main>
+<noscript><p class="small">Live platform status needs JavaScript; the static counts above are a sample.</p></noscript>
+<script type="module">
+import { stateWord, fmtPct } from "./estate-core.js";
+(async () => {
+  try {
+    let e;
+    try {
+      const r = await fetch("estate-live.json", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      e = await r.json();
+    } catch {
+      const r = await fetch("estate-real.json", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      e = await r.json();
+    }
+    const ns = (e.nodes || []).filter((n) => n.cluster === "platform");
+    const up = ns.filter((n) => n.state === "up").length;
+    document.getElementById("plat-count").textContent = `${up} / ${ns.length}`;
+    document.getElementById("plat-summary").textContent = ns.map((n) => `${n.name} ${stateWord(n.state)}`).join(" · ");
+    for (const n of ns) {
+      const el = document.getElementById(n.id);
+      if (el) el.textContent = `${stateWord(n.state)} · CPU ${fmtPct(n.cpu_pct)} · RAM ${fmtPct(n.ram_pct)} · disk ${fmtPct(n.disk_pct)}`;
+    }
+  } catch { document.getElementById("plat-summary").textContent = "live status unavailable"; }
+})();
+</script>
 </body>
 </html>
