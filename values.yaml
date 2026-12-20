@@ -13,12 +13,13 @@ image:
   repository: nginxinc/nginx-unprivileged
   tag: "1.27-alpine"
 
+# CPU: request near real use, no limit (bursts onto idle cores instead of
+# throttling). Memory: request == limit.
 resources:
   requests:
     cpu: 5m
-    memory: 16Mi
+    memory: 64Mi
   limits:
-    cpu: 100m
     memory: 64Mi
 
 # Sidecars: `live` rebuilds /estate-live.json from status.json and the home
@@ -27,12 +28,12 @@ resources:
 live:
   image: python:3.14-alpine
   intervalSeconds: 30
+  # 7-day p95 25m, 1-minute peak 48m; the 200m limit throttled 90% of periods.
   resources:
     requests:
-      cpu: 5m
-      memory: 32Mi
+      cpu: 30m
+      memory: 128Mi
     limits:
-      cpu: 200m
       memory: 128Mi
 
 games:
@@ -41,6 +42,7 @@ games:
   # rendered, no token is mounted, and the page shows PR data as unavailable
   # (that is what every status-pr-<N> preview gets).
   githubKey: ""
+  # 7-day p95 157m, 1-minute peak 175m; the 500m limit throttled 81% of periods.
   resources:
-    requests: {cpu: 25m, memory: 32Mi}
-    limits: {cpu: 500m, memory: 128Mi}
+    requests: {cpu: 200m, memory: 128Mi}
+    limits: {memory: 128Mi}
