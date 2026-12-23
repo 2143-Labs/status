@@ -67,14 +67,20 @@
       ["router-traefik", "router", "traefik", "lan", "dst-nat → VIP"],
       ["router-s3", "router", "s3", "lan", "S3 :8333"],
       ["tailnet-traefik", "tailnet", "traefik", "tunnel", "tailnet"],
-      ["doks-wg", "doks", "wg", "tunnel", "WireGuard"],
-      ["wg-router", "wg", "router", "tunnel", "WireGuard · home-initiated"],
+      ["doks-wg", "doks", "wg", "tunnel", "WireGuard · DOKS dials home"],
+      ["wg-router", "wg", "router", "tunnel", "WireGuard · wg-remote"],
       ["probe-public", "status-1", "internet", "probe", "probes"],
       ["pite-report", "pite", "status-1", "report", "reports"],
       ["internet-plat-bos", "internet", "plat-bos", "public", "public HTTPS"],
       ["internet-plat-nyc", "internet", "plat-nyc", "public", "public HTTPS"],
       ["plat-bos-plat-home", "plat-bos", "plat-home", "tunnel", "wg-plat"],
-      ["plat-nyc-plat-home", "plat-nyc", "plat-home", "tunnel", "wg-plat"]
+      ["plat-nyc-plat-home", "plat-nyc", "plat-home", "tunnel", "wg-plat"],
+      ["plat-bos-router", "plat-bos", "router", "tunnel", "WireGuard · wg-platform"],
+      ["plat-nyc-router", "plat-nyc", "router", "tunnel", "WireGuard · wg-platform"],
+      ["pite-plat-bos", "pite", "plat-bos", "tunnel", "WireGuard · metrics"],
+      ["pite-plat-nyc", "pite", "plat-nyc", "tunnel", "WireGuard · metrics"],
+      ["pite-s1", "pite", "s1", "tunnel", "WireGuard · metrics and logs"],
+      ["plat-bos-plat-nyc", "plat-bos", "plat-nyc", "tunnel", "wg-plat"]
     ],
     "target": [
       ["internet-s1", "internet", "edge-s1", "public", "public HTTPS"],
@@ -134,8 +140,8 @@
        "path": ["doks-wg", "wg-router", "router-s3"], "note": "haproxy :8333 → SeaweedFS VIP."},
       {"id": "temporal-grpc", "kind": "call", "name": "DO workers → home Temporal", "from": "doks", "to": "router",
        "path": ["doks-wg", "wg-router"], "note": "haproxy :7233 → Temporal VIP."},
-      {"id": "mongo", "kind": "call", "name": "home worker → DO MongoDB", "from": "router", "to": "doks",
-       "path": ["wg-router", "doks-wg"], "note": "10.99.0.2:32040, home-initiated."},
+      {"id": "mongo", "kind": "call", "name": "home worker → platform MongoDB", "from": "router", "to": "plat-bos",
+       "path": ["plat-bos-router"], "note": "Replica set on the platform cluster, over wg-platform."},
       {"id": "lan-only", "kind": "request", "name": "LAN / tailnet only", "from": "tailnet", "to": "traefik",
        "path": ["tailnet-traefik"], "note": "*.ts.2143.me resolve to private addresses only."},
       {"id": "platform", "kind": "request", "name": "cloud.2143.me", "from": "internet", "to": "plat-bos",
@@ -157,8 +163,6 @@
        "path": ["wg-doks", "router-wg", "router-s3"], "note": "Over the home-initiated link."},
       {"id": "temporal-grpc", "kind": "call", "name": "DO workers → home Temporal", "from": "doks", "to": "router",
        "path": ["wg-doks", "router-wg"], "note": "Over the home-initiated link."},
-      {"id": "mongo", "kind": "call", "name": "home worker → DO MongoDB", "from": "router", "to": "doks",
-       "path": ["router-wg", "wg-doks"], "note": "Home-initiated."},
       {"id": "lan-only", "kind": "request", "name": "LAN / tailnet only", "from": "tailnet", "to": "traefik",
        "path": ["tailnet-traefik"], "note": "Unchanged."}
     ]

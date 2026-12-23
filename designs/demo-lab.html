@@ -206,27 +206,25 @@ const prevNode = new Map(), movedFrom = new Map();
 
 // Zoomed out: isometric. Zoomed into a building: flat top-down (?flat=0 keeps iso when zoomed, for comparison).
 const FLAT_ZOOM = new URLSearchParams(location.search).get("flat") !== "0";
-// Tailscale exit nodes, from `tailscale exit-node list` on 2026-10-28. Offline nodes are not usable, so not listed.
+// Tailscale exit nodes, from `tailscale exit-node list` on 2026-12-22. Offline nodes are not usable, so not listed.
 // The estate feed has no tailnet data yet; status here is fixed until pite reports `tailscale status --json`.
-// DERP relays, from `tailscale debug derp-map` + `tailscale netcheck` on 2026-10-28, and /derp/probe (both 200).
-// Fixed until pite reports netcheck. `site` is the room it is drawn in; `at` is the station it runs behind.
-// derp-r answers /derp/probe but not STUN, so clients cannot measure it: up, latency unmeasured.
+// DERP relays, from `tailscale netcheck` from office on 2026-12-22 (still fixed until card #177).
+// `site` is the room it is drawn in; `at` is the station it runs behind.
 const DERP = [
-  { id: "embedded", name: "Embedded DERP", where: "headscale in the home k3s cluster, behind Traefik", site: "house", at: "traefik", state: "up", ms: 4.4 },
-  { id: "derp-r", name: "derp-r", where: "DOKS, DigitalOcean nyc1", site: "nyc1", at: "doks", state: "up", note: "relays; STUN gets no reply, so latency is not measured" },
+  { id: "derp-s1", name: "s1", where: "Linode edge · Newark", site: "newark", at: "s1", state: "up", ms: 11.9 },
+  { id: "derp-nyc", name: "plat-nyc", where: "Contabo US East", site: "contabo-use", at: "plat-nyc", state: "up", ms: 46.1 },
+  { id: "derp-bos", name: "plat-bos", where: "Hostinger · Boston", site: "bos", at: "plat-bos", state: "up", ms: 18.1 },
 ];
 // Exit nodes; `site` set = it runs in that room (under `node`, or under station `at`); no site = host unknown,
 // drawn in the margin beside the tailnet.
 const EXIT_NODES = [
   { id: "nas", name: "nas", where: "Home", site: "house", node: "nas", state: "up" },
-  { id: "doks-us-nyc", name: "doks-us-nyc", where: "DOKS, DigitalOcean nyc1", site: "nyc1", at: "doks", state: "up" },
   // Mullvad exits are tailscale+gluetun pods in vpn-endpoints: `node` is the rack the pod last ran on (a kubectl
-  // sample from 2026-10-29). Pods are rescheduled when a rack fails, so this is where it was, not where it must be. State is the tailnet's view, not the pod's: za is Running but headscale
-  // answers its polls with 404 node not found, so it is not an exit node at all.
+  // sample from 2026-12-22). Pods are rescheduled when a rack fails, so this is where it was, not where it must be. State is the tailnet's view.
   { id: "mullvad-de", name: "Mullvad DE", where: "Düsseldorf", site: "house", node: "nas", pod: "de-mullvad", state: "up" },
   { id: "mullvad-ee", name: "Mullvad EE", where: "Tallinn", site: "house", node: "big", pod: "ee-mullvad", state: "up" },
   { id: "mullvad-jp", name: "Mullvad JP", where: "Tokyo", site: "house", node: "arch", pod: "jp-mullvad", state: "up" },
-  { id: "mullvad-za", name: "Mullvad ZA", where: "South Africa", site: "house", node: "closet", pod: "za-mullvad", state: "down", note: "Pod is Running 2/2, but headscale no longer knows the node (PollNetMap 404 node not found). Re-enrol it." },
+  { id: "mullvad-za", name: "Mullvad ZA", where: "South Africa", site: "house", node: "closet", pod: "za-mullvad", state: "up" },
   // Not a pod: the Mullvad app on vpin, a Raspberry Pi on the house LAN. Its default route is Mullvad's own
   // WireGuard tunnel, so the tailnet exit leaves the house already encrypted to Mullvad.
   { id: "mullvad-us", name: "Mullvad US", where: "Ashburn, VA (Mullvad relay us-qas-wg-302)", site: "house", node: "vpin", via: "Mullvad WireGuard, wg0-mullvad", state: "up", note: "The Mullvad app runs on vpin itself (LAN sharing and quantum-resistant tunnel on), and Tailscale advertises it as an exit. Fixed sample from `mullvad status`, 2026-10-30." },
@@ -366,7 +364,7 @@ function build(e) {
         const rw = bw - PAD * 2, rx = bx + PAD, rh = roomHOf(s), hasVip = vip(s.id).length > 0;
         div("room" + (s.planned ? " planned" : ""), fp, { left: px(rx), top: px(ry), width: px(rw), height: px(rh) });
         // Row tops, in tiles: ingress | machines | (VIP) | services.
-        const xr = tsIn(s.id).length ? XR : 0, yX = ry + RH * 2;
+        const xr = tsIn(s.id).length ? XR : 0, yX = ry + RH * (compact(s) ? 1 : 2);
         const svcN = service(s.id).length, yIng = ry, yMach = ry + RH, yVip = yMach + RH + xr, ySvc = hasVip ? yVip + RH + (svcN ? 1.2 : 0) : yMach + RH + xr;
         const rowsY = compact(s) ? [] : hasVip ? [yMach, yVip, ySvc] : planned ? [yMach] : [yMach, ySvc];
         rowsY.forEach((y) => div("row", fp, { left: px(rx), width: px(rw), top: px(y) }));
