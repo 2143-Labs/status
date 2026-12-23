@@ -7,7 +7,8 @@
 Reads the public status.json (components, history) and the home Mimir (LAN only:
 node specs/utilisation, pod placement and requests). Topology (providers, sites,
 stations, hops, routes) is the `today` layout from designs/estate-topology.json; hop latency is
-not measured yet, so hops are null/unknown. stdlib only.
+not measured, so hops are null/unknown. State is known only for the HOP_UP tunnel hops, from an
+existing metric. stdlib only.
 
 Exit 1: sanitiser found a public IP. Exit 2: a source was unreachable.
 Exit 3: output over 80,000 bytes even with 3 workloads per node.
@@ -33,6 +34,23 @@ NODE_META = {  # site, role, arch, lan_ip
     "pite": ("agent", "arm64", "192.168.5.9"),
 }
 CLOUD_NODES = {"doks-1": "doks", "status-1": "do", "s1": "edge"}  # topology node id -> Mimir cluster label
+# Tunnel hops an existing metric can prove. >0 up, 0 down, no series unknown.
+# wg-remote uses bytes received by the router: DOKS sends a keepalive every 25 s, so 0 means the tunnel is dead.
+_WG_REMOTE_RX = 'sum(rate(ifHCInOctets{job="router-snmp",ifName="wg-remote"}[5m]))'
+HOP_UP = {
+    "doks-wg": _WG_REMOTE_RX,
+    "wg-router": _WG_REMOTE_RX,
+    "pite-s1": 'max(up{job="edge-nodes",node="s1"})',
+    "pite-plat-bos": 'max(probe_success{job="blackbox-tcp",cluster="platform",site="bos"})',
+    "pite-plat-nyc": 'max(probe_success{job="blackbox-tcp",cluster="platform",site="contabo-use"})',
+}
+
+
+def hop_state(expr):
+    r = q(expr)
+    return "unknown" if not r else "up" if float(r[0]["value"][1]) > 0 else "down"
+
+
 CLOUD_DEV = 'device!~"lo|veth.*|cni.*|flannel.*|lxc.*|cilium.*|anchor|cpbridge"'
 PLATFORM_SEL = 'cluster="platform",job="node-exporter"'
 PLATFORM_KSM = 'cluster="platform",job="kube-state-metrics"'
@@ -244,7 +262,8 @@ def build(per_node, live=False):
                    for i, n in TOPO["providers"]],
         sites=sites_out,
         nodes=nodes, workloads=workloads, components=components,
-        hops=[dict(id=i, **{"from": f}, to=t, label=lbl, latency_ms=None, state="unknown", kind=k, planned=False)
+        hops=[dict(id=i, **{"from": f}, to=t, label=lbl, latency_ms=None,
+                   state=hop_state(HOP_UP[i]) if i in HOP_UP else "unknown", kind=k, planned=False)
               for i, f, t, k, lbl in TOPO["hops"]["today"]],
         stations=[dict(id=i, name=n, site=s, tier=ti, kind=k, planned=p) for i, n, s, ti, k, p in TOPO["stations"]["today"]],
         routes=[dict(r, calls=r.get("calls", []), hosts=TOPO["hosts"].get(r["id"], []), latency_ms=None, state="unknown")
