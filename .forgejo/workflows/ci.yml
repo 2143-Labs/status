@@ -1,0 +1,70 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: "status-ci-${{ github.ref }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+# Every job runs on the shared self-hosted runner, so a fork's pull request runs none of them.
+jobs:
+  # Branch protection on main requires one check, and a matrix job reports `test (3.12)` and
+  # `test (3.14)` separately. This gate carries the required name and fails if either leg failed.
+  test-result:
+    name: test
+    needs: test
+    if: always()
+    runs-on: [self-hosted, nixos]
+    steps:
+      - name: matrix result
+        run: |
+          echo "test matrix: ${{ needs.test.result }}"
+          test "${{ needs.test.result }}" = "success"
+  test:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos]
+    # 3.12 is the droplet's statusd interpreter (Ubuntu 24.04 /usr/bin/python3,
+    # deploy/systemd/statusd.service); 3.14 is what the chart's sidecars run.
+    strategy:
+      matrix:
+        python: ["312", "314"]
+    env:
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v7
+      - run: nix shell nixpkgs#python${{ matrix.python }} -c python3 -m compileall -q src tests
+      - run: nix shell nixpkgs#python${{ matrix.python }} -c python3 -m unittest discover -s tests -v
+  render-drift:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos]
+    steps:
+      - uses: actions/checkout@v7
+      - run: PYTHONPATH=src nix shell nixpkgs#python312 -c python3 tests/make_fixtures.py
+      - name: committed fixtures and previews match the renderer
+        run: git diff --exit-code -- tests/fixtures designs/live-normal.html designs/live-incident.html
+  caddy:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker run --rm -v "$PWD/deploy:/c:ro" docker.io/library/caddy:2 caddy validate --config /c/Caddyfile --adapter caddyfile
+  scripts:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos]
+    steps:
+      - uses: actions/checkout@v7
+      - run: nix shell nixpkgs#shellcheck -c shellcheck -s sh deploy/*.sh deploy/statusd-backup infra/*.sh
+  tofu-validate:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos]
+    steps:
+      - uses: actions/checkout@v7
+      - run: nix shell nixpkgs#opentofu -c tofu fmt -check -recursive infra
+      - run: nix shell nixpkgs#opentofu -c tofu -chdir=infra init -backend=false -input=false
+      - run: nix shell nixpkgs#opentofu -c tofu -chdir=infra validate -no-color
+  designs-js:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, nixos]
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test "tests/js/*.test.mjs"
