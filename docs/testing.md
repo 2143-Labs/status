@@ -7,7 +7,7 @@ Every change goes through a pull request. Nothing is tested by editing a live ho
 1. Branch from `main` in a worktree (`git worktree add .git/omp-worktrees/<name> -b <branch> origin/main`).
 2. Run the local checks below. They are the same commands CI runs.
 3. Push and open a PR against `main`.
-4. CI (`.github/workflows/ci.yml`, on every `pull_request`) runs six jobs:
+4. CI (`.forgejo/workflows/ci.yml`, on every `pull_request`) runs six jobs:
    `test`, `render-drift`, `caddy`, `scripts`, `tofu-validate`, `designs-js`. All must pass.
 5. Within ~2 minutes Argo deploys the PR's own commit to `https://status-<N>.john2143.com/`
    (see "Previews" below). Review the change there, on real live data.

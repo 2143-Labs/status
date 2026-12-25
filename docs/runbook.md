@@ -80,21 +80,17 @@ from `consumers/digitalocean-status/ci`:
 | `AWS_ACCESS_KEY_ID` | the Spaces backend (`2143tf`) |
 | `AWS_SECRET_ACCESS_KEY` | the Spaces backend (`2143tf`) |
 
-Three objects are configured by hand in OpenBao (deliberately not config-as-code):
+The login goes through OpenBao's mount `jwt-forgejo`. Its role `status-production` is in
+`2143-Labs/argo` `scripts/bao-forgejo-ci.sh` and binds this repository, `main`, and the events
+`push` and `workflow_dispatch`. One object is configured by hand:
 
-- mount `jwt-github`, `oidc_discovery_url` `https://token.actions.githubusercontent.com`
 - policy `ci-status-production`, read on `consumers/data/digitalocean-status/ci`
   and `consumers/digitalocean-status/ci`
-- role `status-production`: `bound_audiences` `https://openbao.ts.2143.me`;
-  `bound_claims` `repository`, `environment`, `ref`, `workflow_ref`,
-  `runner_environment`; `token_type` `batch`; TTL 300 s
 
-A rejected login means one of those claims stopped matching — a dispatch on a
-non-`main` ref, a job that lost `environment: production`, or a move of
-`deploy.yml`. The error is OpenBao's own (`permission denied`), and re-running
-`bao write auth/jwt-github/role/status-production` re-applies the role without
-touching the stored values. Rotation is one KV write: no GitHub change and no
-redeploy of the droplet.
+A rejected login means one of those claims stopped matching, for example a dispatch on a
+non-`main` ref. The error is OpenBao's own (`permission denied`), and re-running the argo script
+re-applies the role without touching the stored values. Rotation is one KV write: no redeploy of
+the droplet.
 
 A login that succeeds and is followed by `tofu init` failing with
 `400 ... InvalidArgument: UnknownError` and an empty `<Message>` is not a

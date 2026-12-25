@@ -1,10 +1,11 @@
 #!/bin/sh
 # Fetch the provider credentials from OpenBao into this job's environment.
-# Requires id-token: write, plus the jwt-github role and ci-status-production policy.
+# Requires enable-openid-connect: true, plus the jwt-forgejo role status-production (argo
+# scripts/bao-forgejo-ci.sh) with policy ci-status-production.
 set -eu
-: "${ACTIONS_ID_TOKEN_REQUEST_URL:?run this step with id-token: write}"
-: "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?run this step with id-token: write}"
-: "${GITHUB_ENV:?run this step inside GitHub Actions}"
+: "${ACTIONS_ID_TOKEN_REQUEST_URL:?run this step with enable-openid-connect: true}"
+: "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?run this step with enable-openid-connect: true}"
+: "${GITHUB_ENV:?run this step inside Forgejo Actions}"
 
 addr=${BAO_ADDR:-https://openbao.ts.2143.me}
 role=${BAO_ROLE:-status-production}
@@ -17,10 +18,10 @@ trap 'rm -rf "$tmp"' EXIT
 aud=$(printf '%s' "$addr" | od -An -tx1 | tr -d ' \n' | sed 's/../%&/g')
 jwt=$(curl -sS --max-time 10 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
   "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$aud" | jq -r '.value // empty')
-[ -n "$jwt" ] || { echo "$0: GitHub issued no OIDC token; is id-token: write set?" >&2; exit 1; }
+[ -n "$jwt" ] || { echo "$0: Forgejo issued no OIDC token; is enable-openid-connect set?" >&2; exit 1; }
 
 printf '{"jwt":"%s","role":"%s"}' "$jwt" "$role" > "$tmp/login.json"
-login=$(curl -sS --max-time 10 -X POST --data-binary "@$tmp/login.json" "$addr/v1/auth/jwt-github/login")
+login=$(curl -sS --max-time 10 -X POST --data-binary "@$tmp/login.json" "$addr/v1/auth/jwt-forgejo/login")
 tok=$(printf '%s' "$login" | jq -r '.auth.client_token // empty')
 [ -n "$tok" ] || { echo "$0: login rejected: $(printf '%s' "$login" | jq -r '.errors[0]? // "no error text"')" >&2; exit 1; }
 
