@@ -84,7 +84,7 @@ def pods(name, prefix, role):
 # says where the repo's PRs live: "github" (the default) or "forgejo".
 GAMES = [
     {"id": "rots", "name": "Revenge of the Sunfish", "kind": "game",
-     "url": "https://rots.john2143.com", "repo": "2143-Labs/rots4",
+     "url": "https://rots.john2143.com", "repo": "2143-Labs/rots4", "source": "forgejo",
      "preview": {"ns": "rots-pr-{n}", "url": "https://rots-{n}.john2143.com"},
      "envs": [{"id": "prod", "name": "Production", "ns": "rots-prod", "url": "https://rots.john2143.com",
                "argo": "rots-web", "fleet": {"url": FLEET_URL},
@@ -113,7 +113,7 @@ GAMES = [
                "argo": "moss-dev",
                "services": [deploy("web", "moss-and-wool", "web", scale_to_zero=True)]}]},
     {"id": "steam-lobby", "name": "Steam Lobby (UMVC3)", "kind": "game",
-     "url": "https://pvp.john2143.com", "repo": "2143-Labs/steam-lobby",
+     "url": "https://pvp.john2143.com", "repo": "2143-Labs/steam-lobby", "source": "forgejo",
      "preview": {"ns": "steam-lobby-pr-{n}", "url": "https://pvp-{n}.john2143.com"},
      "envs": [{"id": "prod", "name": "Production", "ns": "steam-lobby", "url": "https://pvp.john2143.com",
                "argo": "steam-lobby",
@@ -121,7 +121,7 @@ GAMES = [
                             deploy("coturn", "coturn", "relay"),
                             pods("db", "steam-lobby-db-", "db")]}]},
     {"id": "how-poe-sale", "name": "how.poe.sale", "kind": "tool",
-     "url": "https://how.john2143.com", "repo": "2143-Labs/how.poe.sale",
+     "url": "https://how.john2143.com", "repo": "2143-Labs/how.poe.sale", "source": "forgejo",
      "preview": {"ns": "how-poe-sale-pr-{n}", "url": "https://how-{n}.john2143.com"},
      "envs": [{"id": "prod", "name": "Production", "ns": "how-poe-sale", "url": "https://how.john2143.com",
                "argo": "how-poe-sale",
