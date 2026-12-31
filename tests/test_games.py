@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import games_snapshot as gs  # noqa: E402
 
 IDS = ["rots", "dino", "moss", "steam-lobby", "how-poe-sale",
-       "factorio", "minecraft", "teamspeak", "openrct2", "pelican"]
+       "factorio", "minecraft", "teamspeak", "openrct2", "pelican", "sunspot"]
 SERVERS = {"factorio", "minecraft", "teamspeak", "openrct2", "pelican"}
 
 
@@ -122,6 +122,13 @@ class PrUrl(unittest.TestCase):
         self.assertEqual(entry["updated"], 1793534400)
         self.assertFalse(entry["draft"])
 
+    def test_forgejo_url_and_wip_draft(self):
+        raw = {"number": 161, "title": "WIP: feat: x", "updated_at": "2026-12-29T04:15:10Z"}
+        entry = gs.pr_entry("2143-Labs/sunspot", raw, "forgejo")
+        self.assertEqual(entry["url"], "https://git.2143.me/2143-Labs/sunspot/pulls/161")
+        self.assertTrue(entry["draft"])
+        self.assertFalse(gs.pr_entry("2143-Labs/sunspot", {**raw, "title": "feat: x"}, "forgejo")["draft"])
+
 
 class Registry(unittest.TestCase):
     def setUp(self):
@@ -132,6 +139,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(self.doc["v"], 1)
         self.assertEqual(self.doc["source"], "live")
         self.assertEqual(self.doc["interval_s"], 3)
+        self.assertEqual(self.doc["prs"], {"ok": True, "error": None})
         self.assertEqual(len({g["id"] for g in self.doc["games"]}), len(IDS))
 
     def test_repos_and_urls(self):
@@ -195,6 +203,18 @@ class LiveInstances(unittest.TestCase):
         rots = next(g for g in doc["games"] if g["id"] == "rots")
         self.assertEqual(rots["prs"][0]["preview"],
                          {"url": "https://rots-12.john2143.com", "ns": "rots-pr-12", "state": "up"})
+
+    def test_sunspot_preview_and_forgejo_url(self):
+        metrics = {"ns_active": [series(1, namespace="sunspot-pr-161")],
+                   "dep_ready": [series(1, namespace="sunspot-pr-161", deployment="sunspot")],
+                   "dep_unavail": [series(0, namespace="sunspot-pr-161", deployment="sunspot")]}
+        raw = {"2143-Labs/sunspot": [{"number": 161, "title": "WIP: t",
+                                      "updated_at": "2026-12-29T04:15:10Z"}]}
+        doc = gs.build(metrics, raw, now=0)
+        sun = next(g for g in doc["games"] if g["id"] == "sunspot")
+        self.assertEqual(sun["prs"][0]["url"], "https://git.2143.me/2143-Labs/sunspot/pulls/161")
+        self.assertEqual(sun["prs"][0]["preview"],
+                         {"url": "https://sunspot-161.john2143.com", "ns": "sunspot-pr-161", "state": "up"})
 
 
 class Sanitiser(unittest.TestCase):

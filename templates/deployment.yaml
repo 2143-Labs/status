@@ -120,7 +120,7 @@ spec:
             seccompProfile:
               type: RuntimeDefault
         # Rebuilds /games-live.json from the home Mimir, the ROTS fleet endpoint and
-        # GitHub every games.intervalSeconds. No token ⇒ PRs report as unavailable.
+        # GitHub/Forgejo every games.intervalSeconds. No token ⇒ PRs report as unavailable.
         - name: games
           image: "{{ .Values.live.image }}"
           imagePullPolicy: IfNotPresent
@@ -129,6 +129,8 @@ spec:
               value: "1"
             - name: GITHUB_TOKEN_FILE
               value: /etc/status-github/token
+            - name: FORGEJO_TOKEN_FILE
+              value: /etc/status-forgejo/token
           command: ["sh", "-c"]
           args:
             - |
@@ -147,6 +149,9 @@ spec:
             - name: github-token
               mountPath: /etc/status-github
               readOnly: true
+            - name: forgejo-token
+              mountPath: /etc/status-forgejo
+              readOnly: true
           resources:
 {{ toYaml .Values.games.resources | indent 12 }}
           securityContext:
@@ -164,6 +169,10 @@ spec:
         - name: github-token
           secret:
             secretName: status-github
+            optional: true
+        - name: forgejo-token
+          secret:
+            secretName: status-forgejo
             optional: true
         - name: live-script
           configMap:

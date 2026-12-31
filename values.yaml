@@ -42,6 +42,10 @@ games:
   # rendered, no token is mounted, and the page shows PR data as unavailable
   # (that is what every status-pr-<N> preview gets).
   githubKey: ""
+  # OpenBao key holding the read-only Forgejo token for games with
+  # `"source": "forgejo"` (sunspot). Empty = no ExternalSecret, no token, and
+  # those PRs are reported as unavailable.
+  forgejoKey: ""
   # 7-day p95 157m, 1-minute peak 175m; the 500m limit throttled 81% of periods.
   resources:
     requests: {cpu: 200m, memory: 128Mi}
