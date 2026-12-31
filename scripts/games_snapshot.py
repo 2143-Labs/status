@@ -5,7 +5,7 @@
 
 One line of JSON on stdout: ten instant Mimir queries (replica counts, Beyla
 request/5xx rates, namespace phases, ArgoCD application health), the in-cluster
-ROTS fleet summary and GitHub's open pull requests per game repo. The `games`
+ROTS fleet summary and GitHub's and Forgejo's open pull requests per game repo. The `games`
 container in the status chart runs this every 3 s and mirrors the file to
 /games-live.json; designs/games.html renders it. stdlib only.
 
@@ -30,7 +30,10 @@ from pathlib import Path
 
 MIMIR = os.environ.get("MIMIR_URL", "http://192.168.6.23:8080/prometheus/api/v1/query")
 GITHUB = os.environ.get("GITHUB_API", "https://api.github.com")
-TOKEN_FILE = os.environ.get("GITHUB_TOKEN_FILE")
+FORGEJO = os.environ.get("FORGEJO_API", "https://git.2143.me/api/v1")
+FORGEJO_WEB = os.environ.get("FORGEJO_WEB", "https://git.2143.me")
+GITHUB_TOKEN_FILE = os.environ.get("GITHUB_TOKEN_FILE")
+FORGEJO_TOKEN_FILE = os.environ.get("FORGEJO_TOKEN_FILE")
 FLEET_URL = os.environ.get("ROTS_FLEET_URL", "http://rots-authserver.rots-prod.svc/api/v1/fleet")
 INTERVAL_S = 3
 # GitHub's PAT allows 5,000 requests/hour and one run makes one call per repo. At a
@@ -77,7 +80,8 @@ def pods(name, prefix, role):
 
 
 # Data-as-code registry: adding a game is an entry here plus the same id in
-# designs/games-sample.json. `argo` names the ArgoCD Application per env.
+# designs/games-sample.json. `argo` names the ArgoCD Application per env. `source`
+# says where the repo's PRs live: "github" (the default) or "forgejo".
 GAMES = [
     {"id": "rots", "name": "Revenge of the Sunfish", "kind": "game",
      "url": "https://rots.john2143.com", "repo": "2143-Labs/rots4",
@@ -144,6 +148,13 @@ GAMES = [
                "argo": "pelican",
                "services": [deploy("panel", "pelican", "panel"),
                             pods("db", "pelican-db-", "db")]}]},
+    {"id": "sunspot", "name": "Sunspot collars", "kind": "service",
+     "url": "https://sunspot.pet", "repo": "2143-Labs/sunspot", "source": "forgejo",
+     "preview": {"ns": "sunspot-pr-{n}", "url": "https://sunspot-{n}.john2143.com"},
+     "envs": [{"id": "nonprod", "name": "Test server", "ns": "sunspot-nonprod",
+               "url": "https://sunspot.john2143.com", "argo": "sunspot-nonprod",
+               "services": [deploy("server", "sunspot", "web"),
+                            pods("postgres", "sunspot-db-", "db")]}]},
 ]
 
 
@@ -309,19 +320,26 @@ def epoch(iso):
         return 0
 
 
-def pr_entry(repo, raw):
+def pr_entry(repo, raw, source="github"):
     """Only the number, title, draft flag and timestamp; URL is rebuilt locally."""
     number = int(raw["number"])
+    if source == "forgejo":
+        # Forgejo sends no `draft` field: a "WIP:" title is the draft marker.
+        draft = str(raw.get("title") or "").startswith("WIP:")
+        url = f"{FORGEJO_WEB}/{repo}/pulls/{number}"
+    else:
+        draft = bool(raw.get("draft"))
+        url = f"https://github.com/{repo}/pull/{number}"
     return {"number": number,
             "title": redact_ips(str(raw.get("title") or "")),
-            "draft": bool(raw.get("draft")),
-            "url": f"https://github.com/{repo}/pull/{number}",
+            "draft": draft,
+            "url": url,
             "updated": epoch(raw.get("updated_at"))}
 
 
 # --- assembly ---------------------------------------------------------------
 
-def build(metrics, prs=None, now=0, source="live", github_error=None, fleets=None, registry=None):
+def build(metrics, prs=None, now=0, source="live", prs_error=None, fleets=None, registry=None):
     """Assemble the v1 document from already-fetched data. No I/O, no clock."""
     prs = prs or {}
     fleets = fleets or {}
@@ -367,7 +385,7 @@ def build(metrics, prs=None, now=0, source="live", github_error=None, fleets=Non
 
         game_prs = []
         for raw in (prs.get(g["repo"]) or []) if g.get("repo") else []:
-            entry = pr_entry(g["repo"], raw)
+            entry = pr_entry(g["repo"], raw, g.get("source", "github"))
             preview = g.get("preview")
             if preview:
                 ns = preview["ns"].format(n=entry["number"])
@@ -383,7 +401,7 @@ def build(metrics, prs=None, now=0, source="live", github_error=None, fleets=Non
                       "envs": envs, "prs": game_prs})
 
     return {"v": 1, "source": source, "generated": int(now), "interval_s": INTERVAL_S,
-            "github": {"ok": github_error is None, "error": github_error}, "games": games}
+            "prs": {"ok": prs_error is None, "error": prs_error}, "games": games}
 
 
 # --- fetching ---------------------------------------------------------------
@@ -392,26 +410,29 @@ def fetch_metrics():
     return {name: q(expr) for name, expr in QUERIES.items()}
 
 
-def read_token():
+def read_token(path):
     """Re-read on every run: the rotation procedure needs no restart."""
-    if not TOKEN_FILE:
+    if not path:
         return None
     try:
-        token = Path(TOKEN_FILE).read_text(encoding="utf-8").strip()
+        token = Path(path).read_text(encoding="utf-8").strip()
     except OSError:
         return None
     return token or None
 
 
 def github_prs(token, registry=None):
-    """Open PRs per repo; a failure for one repo is recorded, never fatal."""
+    """Open PRs per GitHub repo; a failure for one repo is recorded, never fatal."""
     registry = GAMES if registry is None else registry
+    if token is None:
+        return {}, ["github: no token"]
     headers = {"Accept": "application/vnd.github+json",
                "Authorization": f"Bearer {token}",
                "User-Agent": "2143-status-tracker",
                "X-GitHub-Api-Version": "2026-03-10"}
     out, errors = {}, []
-    for repo in sorted({g["repo"] for g in registry if g.get("repo")}):
+    for repo in sorted({g["repo"] for g in registry
+                        if g.get("repo") and g.get("source", "github") == "github"}):
         url = f"{GITHUB}/repos/{repo}/pulls?state=open&sort=updated&direction=desc&per_page=100"
         try:
             data = get(url, headers=headers)
@@ -422,12 +443,45 @@ def github_prs(token, registry=None):
             errors.append(f"{repo}: {type(exc).__name__}")
             continue
         out[repo] = data if isinstance(data, list) else []
+    return out, errors
+
+
+def forgejo_prs(token, registry=None):
+    """Open PRs per Forgejo repo (`"source": "forgejo"`); same contract as github_prs."""
+    registry = GAMES if registry is None else registry
+    if token is None:
+        return {}, ["forgejo: no token"]
+    headers = {"Accept": "application/json",
+               "Authorization": f"token {token}",
+               "User-Agent": "2143-status-tracker"}
+    out, errors = {}, []
+    for repo in sorted({g["repo"] for g in registry
+                        if g.get("repo") and g.get("source") == "forgejo"}):
+        url = f"{FORGEJO}/repos/{repo}/pulls?state=open&sort=recentupdate&limit=50"
+        try:
+            data = get(url, headers=headers)
+        except urllib.error.HTTPError as exc:
+            errors.append(f"{repo}: {exc.code}")
+            continue
+        except Exception as exc:  # DNS, timeout, bad JSON
+            errors.append(f"{repo}: {type(exc).__name__}")
+            continue
+        out[repo] = data if isinstance(data, list) else []
+    return out, errors
+
+
+def fetch_prs(github_token, forgejo_token, registry=None):
+    out, errors = {}, []
+    for fetch, token in ((github_prs, github_token), (forgejo_prs, forgejo_token)):
+        prs, errs = fetch(token, registry)
+        out.update(prs)
+        errors.extend(errs)
     return out, ("; ".join(errors) or None)
 
 
-def cached_prs(token):
+def cached_prs(github_token, forgejo_token):
     """PRs at most once per PR_CACHE_S; the cache is advisory and never fatal."""
-    if token is None:
+    if github_token is None and forgejo_token is None:
         return {}, "no token"
     try:
         cached = json.loads(PR_CACHE.read_text(encoding="utf-8"))
@@ -435,7 +489,7 @@ def cached_prs(token):
             return cached.get("prs") or {}, cached.get("error")
     except (OSError, ValueError, TypeError, AttributeError):
         pass  # missing, unreadable or from an older shape: refetch
-    prs, error = github_prs(token)
+    prs, error = fetch_prs(github_token, forgejo_token)
     try:
         PR_CACHE.write_text(json.dumps({"at": int(time.time()), "prs": prs, "error": error}),
                             encoding="utf-8")
@@ -461,9 +515,9 @@ def main():
         return 2
 
     try:
-        prs, github_error = cached_prs(read_token())
-    except Exception as exc:  # never abort the feed on GitHub
-        prs, github_error = {}, f"github: {exc}"
+        prs, prs_error = cached_prs(read_token(GITHUB_TOKEN_FILE), read_token(FORGEJO_TOKEN_FILE))
+    except Exception as exc:  # never abort the feed on a PR source
+        prs, prs_error = {}, f"prs: {exc}"
 
     fleets = {}
     for g in GAMES:
@@ -472,7 +526,7 @@ def main():
             if url and url not in fleets:
                 fleets[url] = fetch_fleet(url)
 
-    doc = build(metrics, prs, now=int(time.time()), github_error=github_error, fleets=fleets)
+    doc = build(metrics, prs, now=int(time.time()), prs_error=prs_error, fleets=fleets)
     text = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
     bad = public_ips(text)
     if bad:

@@ -1,0 +1,26 @@
+{{- /* Read-only Forgejo token the `games` sidecar uses for the PRs of games whose
+       registry entry says "source": "forgejo". The OpenBao key comes from the
+       status-design Application's games.forgejoKey parameter; status-pr-<N>
+       previews leave it empty, so no ExternalSecret is rendered there. */}}
+{{- with .Values.games.forgejoKey }}
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: status-forgejo
+  namespace: {{ $.Values.namespace }}
+  labels:
+    app: status-design
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: openbao
+    kind: ClusterSecretStore
+  target:
+    name: status-forgejo
+    creationPolicy: Owner
+  data:
+    - secretKey: token
+      remoteRef:
+        key: {{ . }}
+        property: token
+{{- end }}

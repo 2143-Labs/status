@@ -125,8 +125,8 @@ export function viewModel(doc) {
     ageS,
     // A 3 s feed would otherwise call itself stale after a single slow run.
     stale: ageS == null ? true : ageS > Math.max(interval * 3, 15),
-    githubOk: !!(d.github && d.github.ok === true),
-    githubError: d.github && typeof d.github.error === "string" ? d.github.error : null,
+    prsOk: !!(d.prs && d.prs.ok === true),
+    prsError: d.prs && typeof d.prs.error === "string" ? d.prs.error : null,
     source: d.source || "live",
     cards,
   };
@@ -168,8 +168,8 @@ function cardHtml(c, vm) {
   let prs;
   if (c.kind === "server") {
     prs = "";
-  } else if (!vm.githubOk) {
-    prs = `<p class="plain-note">PRs unavailable${vm.githubError ? ` (${esc(vm.githubError)})` : ""}</p>`;
+  } else if (!vm.prsOk) {
+    prs = `<p class="plain-note">PRs unavailable${vm.prsError ? ` (${esc(vm.prsError)})` : ""}</p>`;
   } else if (c.prs.length) {
     prs = `<ul class="prs">${c.prs.map(prHtml).join("")}</ul>`;
   } else {
@@ -198,7 +198,7 @@ function plainHtml(vm) {
     return `<tr><th scope="row">${esc(c.name)}</th><td>${link}</td><td>${p.draft ? "draft" : "ready"}</td>` +
       `<td>${esc(stateLabel(p.preview ? p.preview.state : "unknown"))}</td><td>${preview}</td></tr>`;
   })).join("");
-  const note = vm.githubOk ? "" : `<p class="plain-note">PRs unavailable${vm.githubError ? ` (${esc(vm.githubError)})` : ""}.</p>`;
+  const note = vm.prsOk ? "" : `<p class="plain-note">PRs unavailable${vm.prsError ? ` (${esc(vm.prsError)})` : ""}.</p>`;
   return `<h2 id="plain-h">All games as tables</h2>${note}
 <table><caption>Games</caption><thead><tr><th scope="col">Game</th><th scope="col">Kind</th><th scope="col">State</th><th scope="col">Servers</th><th scope="col">Open PRs</th></tr></thead><tbody>${games}</tbody></table>
 <table><caption>Environments</caption><thead><tr><th scope="col">Game</th><th scope="col">Env</th><th scope="col">Namespace</th><th scope="col">Host</th><th scope="col">State</th><th scope="col">Services</th><th scope="col">Fleet</th></tr></thead><tbody>${envs}</tbody></table>

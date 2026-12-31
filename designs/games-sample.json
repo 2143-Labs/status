@@ -3,7 +3,7 @@
   "source": "sample",
   "generated": 1794074100,
   "interval_s": 60,
-  "github": { "ok": true, "error": null },
+  "prs": { "ok": true, "error": null },
   "games": [
     {
       "id": "rots",
@@ -328,6 +328,40 @@
         }
       ],
       "prs": []
+    },
+    {
+      "id": "sunspot",
+      "name": "Sunspot collars",
+      "kind": "service",
+      "url": "https://sunspot.pet",
+      "repo": "2143-Labs/sunspot",
+      "state": "up",
+      "servers": 1,
+      "envs": [
+        {
+          "id": "nonprod",
+          "name": "Test server",
+          "ns": "sunspot-nonprod",
+          "url": "https://sunspot.john2143.com",
+          "state": "up",
+          "argo": { "app": "sunspot-nonprod", "sync": "Synced", "health": "Healthy" },
+          "services": [
+            { "name": "server", "role": "web", "ready": 1, "desired": 1, "min": null, "max": null, "state": "up", "err_ratio": null, "req_rate": null },
+            { "name": "postgres", "role": "db", "ready": 1, "desired": 1, "min": null, "max": null, "state": "up", "err_ratio": null, "req_rate": null }
+          ],
+          "fleet": null
+        }
+      ],
+      "prs": [
+        {
+          "number": 161,
+          "title": "WIP: feat(firmware): LoRa as a layer that logs the same way for any radio firmware",
+          "draft": true,
+          "url": "https://git.2143.me/2143-Labs/sunspot/pulls/161",
+          "updated": 1798661710,
+          "preview": { "url": "https://sunspot-161.john2143.com", "ns": "sunspot-pr-161", "state": "up" }
+        }
+      ]
     }
   ]
 }

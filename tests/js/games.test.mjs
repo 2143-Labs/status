@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { viewModel, stateLabel, safeHref, pollSecs, render } from "../../designs/games-core.js";
 
 const sample = JSON.parse(readFileSync(new URL("../../designs/games-sample.json", import.meta.url), "utf8"));
-const IDS = ["rots", "dino", "moss", "steam-lobby", "how-poe-sale", "factorio", "minecraft", "teamspeak", "openrct2", "pelican"];
+const IDS = ["rots", "dino", "moss", "steam-lobby", "how-poe-sale", "factorio", "minecraft", "teamspeak", "openrct2", "pelican", "sunspot"];
 
 const card = (vm, id) => vm.cards.find((c) => c.id === id);
 
@@ -12,11 +12,15 @@ test("sample renders one card per game, in contract order", () => {
   const vm = viewModel(sample);
   assert.equal(sample.v, 1);
   assert.equal(sample.source, "sample");
-  assert.equal(vm.cards.length, 10);
+  assert.equal(vm.cards.length, 11);
   assert.deepEqual(vm.cards.map((c) => c.id), IDS);
   assert.equal(vm.source, "sample");
-  assert.equal(vm.githubOk, true);
-  assert.equal(vm.githubError, null);
+  assert.equal(vm.prsOk, true);
+  assert.equal(vm.prsError, null);
+  const sun = card(vm, "sunspot");
+  assert.equal(sun.envs[0].servicesText, "2/2 ready");
+  assert.equal(sun.prs[0].href, "https://git.2143.me/2143-Labs/sunspot/pulls/161");
+  assert.equal(sun.prs[0].previewHref, "https://sunspot-161.john2143.com");
 });
 
 test("asleep reaches the card through the env", () => {
@@ -44,15 +48,15 @@ test("services text sums ready and desired", () => {
 
 test("services without numbers report no data", () => {
   const doc = {
-    v: 1, source: "live", generated: 1, interval_s: 60, github: { ok: false, error: "no token" }, games: [
+    v: 1, source: "live", generated: 1, interval_s: 60, prs: { ok: false, error: "no token" }, games: [
       { id: "x", name: "X", kind: "server", url: null, repo: null, state: "unknown", servers: 0,
         envs: [{ id: "prod", name: "Production", ns: "default", url: null, state: "unknown", argo: null, services: [], fleet: null }],
         prs: [] },
     ],
   };
   const vm = viewModel(doc);
-  assert.equal(vm.githubOk, false);
-  assert.equal(vm.githubError, "no token");
+  assert.equal(vm.prsOk, false);
+  assert.equal(vm.prsError, "no token");
   assert.equal(vm.cards[0].envs[0].servicesText, "no data");
 });
 
@@ -112,7 +116,7 @@ test("safeHref only allows https", () => {
 
 test("a feed string cannot smuggle a link", () => {
   const doc = {
-    v: 1, source: "live", generated: 1, interval_s: 60, github: { ok: true, error: null }, games: [
+    v: 1, source: "live", generated: 1, interval_s: 60, prs: { ok: true, error: null }, games: [
       { id: "x", name: "X", kind: "game", url: "javascript:alert(1)", repo: "2143-Labs/x", state: "up", servers: 0,
         envs: [{ id: "prod", name: "Production", ns: "ns", url: "http://insecure", state: "up", argo: null, services: [], fleet: null }],
         prs: [{ number: 7, title: "t", draft: false, url: "javascript:alert(1)", updated: 1,
@@ -128,7 +132,7 @@ test("a feed string cannot smuggle a link", () => {
 
 test("staleness follows 3x the interval", () => {
   const now = Math.floor(Date.now() / 1000);
-  const doc = (age) => ({ v: 1, source: "live", generated: now - age, interval_s: 60, github: { ok: true, error: null }, games: [] });
+  const doc = (age) => ({ v: 1, source: "live", generated: now - age, interval_s: 60, prs: { ok: true, error: null }, games: [] });
   assert.equal(viewModel(doc(120)).stale, false);
   assert.equal(viewModel(doc(240)).stale, true);
   assert.equal(viewModel({ v: 1, games: [] }).stale, true);
@@ -145,7 +149,7 @@ test("poll cadence follows the feed and stays in bounds", () => {
 
 test("a fresh feed is not called stale, and the age line reports it", () => {
   const now = Math.floor(Date.now() / 1000);
-  const doc = { v: 1, source: "live", generated: now - 4, interval_s: 3, github: { ok: true, error: null }, games: [] };
+  const doc = { v: 1, source: "live", generated: now - 4, interval_s: 3, prs: { ok: true, error: null }, games: [] };
   assert.equal(viewModel(doc).stale, false);
   const els = { asof: { textContent: "" } };
   render(doc, els);

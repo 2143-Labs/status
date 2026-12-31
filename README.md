@@ -71,13 +71,14 @@ sources:
 - the ROTS fleet summary, in-cluster at
   `http://rots-authserver.rots-prod.svc/api/v1/fleet` (optional: the card falls
   back to StatefulSet counts);
-- GitHub's open pull requests, with a read-only token mounted from Secret
-  `status-github`.
+- open pull requests, from GitHub (read-only token in Secret `status-github`) or,
+  for games with `"source": "forgejo"`, from `git.2143.me` (read-only token in
+  Secret `status-forgejo`).
 
 The page re-fetches on the feed's `interval_s` (3 s today). If the feed is missing it shows
 `games-sample.json` and says so; `?source=sample` forces the sample.
 
-Feed shape (v1): `{v, source, generated, interval_s, github: {ok, error}, games: [...]}`.
+Feed shape (v1): `{v, source, generated, interval_s, prs: {ok, error}, games: [...]}`.
 Each game has `id, name, kind, url, repo, state, servers, envs, prs`; each env
 has `services` (`ready`, `desired`, `state`, `err_ratio`, `req_rate`), optional
 `argo` and `fleet`; each PR has `number, title, draft, url, updated, preview`.
@@ -87,19 +88,23 @@ ready), `asleep` (scaled to zero on purpose), `off` (0 replicas, not a
 scale-to-zero service) and `unknown` (no data).
 
 Add a game: an entry in `GAMES` in `scripts/games_snapshot.py`, plus the same id
-in `designs/games-sample.json` (a test checks they match). Private-repo PR titles
+in `designs/games-sample.json` (a test checks they match). Set `"source": "forgejo"`
+when the repo's PRs live on Forgejo; the default is GitHub. Private-repo PR titles
 are shown on purpose.
 
-The token is a fine-grained PAT (2143-Labs; Metadata and Pull requests read) at
-OpenBao `consumers` → `john2143-com/status-design/github-pr-reader`, key
-`token`. The chart renders the ExternalSecret only when `games.githubKey` is set,
-which the `argo` repo does for the gallery only; previews get no token and show
-PRs as unavailable. Creating and rotating it: `docs/games-tracker.md` in the
-`argo` repo. To force a refresh after rotating:
+Both tokens live in OpenBao `consumers`, key `token`: the GitHub one, a
+fine-grained PAT (2143-Labs; Metadata and Pull requests read), at
+`john2143-com/status-design/github-pr-reader`, and the Forgejo one
+(`read:repository`) at `john2143-com/status-design/forgejo-pr-reader`. The chart
+renders each ExternalSecret only when `games.githubKey` / `games.forgejoKey` is
+set, which the `argo` repo does for the gallery only; previews get no token and
+show PRs as unavailable. Creating and rotating them: `docs/games-tracker.md` in
+the `argo` repo. To force a refresh after rotating (`status-github` or
+`status-forgejo`):
 `kubectl -n status-design annotate externalsecret status-github force-sync=$(date +%s) --overwrite`.
-The sidecar re-reads the token file on every run.
+The sidecar re-reads the token files on every run.
 
-Check it: `curl -s https://status.john2143.com/games-live.json | jq '.generated, .github'`.
+Check it: `curl -s https://status.john2143.com/games-live.json | jq '.generated, .prs'`.
 Failures only: `kubectl -n status-design logs deploy/status-design -c games`.
 
 ## Layout
@@ -107,7 +112,7 @@ Failures only: `kubectl -n status-design logs deploy/status-design -c games`.
 ```
 Chart.yaml            chart metadata
 values.yaml           namespace, host, route name, nginx image, sidecar image, games feed
-templates/            configmap · deployment · service · httproute · referencegrant · github-token
+templates/            configmap · deployment · service · httproute · referencegrant · github-token · forgejo-token
 designs/              the pages (index.html is the gallery; games.html + games-core.js + games-sample.json)
 scripts/              estate_snapshot.py (live sidecar), games_snapshot.py (games sidecar)
 ```
